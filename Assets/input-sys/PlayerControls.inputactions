@@ -1,0 +1,87 @@
+{
+    "version": 1,
+    "name": "PlayerControls",
+    "maps": [
+        {
+            "name": "moove",
+            "id": "9884e6f5-0b97-43ec-bacf-949d21595795",
+            "actions": [
+                {
+                    "name": "jump",
+                    "type": "Button",
+                    "id": "334ea0a6-908b-4ed0-8e5f-d70fc447f0bb",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "0365d386-e088-47e9-8895-ebe9ae3b2de3",
+                    "path": "<Keyboard>/space",
+                    "interactions": "Press",
+                    "processors": "",
+                    "groups": "",
+                    "action": "jump",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "b8f6d98f-32f5-49db-8feb-c39b0933bfdd",
+                    "path": "<Keyboard>/backspace",
+                    "interactions": "Press",
+                    "processors": "",
+                    "groups": "",
+                    "action": "jump",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        },
+        {
+            "name": "drive",
+            "id": "d661ac55-53a3-4ccf-82a5-1a76640bff8e",
+            "actions": [
+                {
+                    "name": "activateNitro",
+                    "type": "Button",
+                    "id": "95538f4a-bd1d-4e33-b9d9-d6761277d9f8",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "2f66fe20-a93e-4778-945b-b97b16dd7bb5",
+                    "path": "<Keyboard>/shift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "activateNitro",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "2285697a-42f1-43ef-80cc-ea8dbafd1b62",
+                    "path": "<NimbusGamepadHid>/buttonWest",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "activateNitro",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}
