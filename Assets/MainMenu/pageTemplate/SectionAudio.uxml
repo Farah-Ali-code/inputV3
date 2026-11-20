@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="SectionAudio" class="tab-section ">
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Volume Général (Master)" class="option-label"/>
+            <ui:Slider name="MasterVolumeSlider" low-value="0" high-value="100" value="80" show-input-field="true" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Musique (Music)" class="option-label"/>
+            <ui:Slider name="MusicVolumeSlider" low-value="0" high-value="100" value="75" show-input-field="true" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Effets Sonores (SFX)" class="option-label"/>
+            <ui:Slider name="SfxVolumeSlider" low-value="0" high-value="100" value="85" show-input-field="true" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Voix / Dialogues (Voice)" class="option-label"/>
+            <ui:Slider name="VoiceVolumeSlider" low-value="0" high-value="100" value="90" show-input-field="true" class="option-control"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="SectionVideo" class="tab-section">
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Mode d&apos;affichage" class="option-label"/>
+            <ui:DropdownField name="DisplayModeDropdown" value="Plein écran" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Résolution" class="option-label"/>
+            <ui:DropdownField name="ResolutionDropdown" value="1920x1080" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="V-Sync (Synchronisation verticale)" class="option-label"/>
+            <ui:Toggle name="VSyncToggle" value="true" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Limite de FPS" class="option-label"/>
+            <ui:DropdownField name="FpsLimitDropdown" value="60" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Luminosité / Gamma" class="option-label"/>
+            <ui:VisualElement class="option-control slider-with-preview">
+                <ui:Slider name="GammaSlider" low-value="0.5" high-value="2.5" value="1.0" show-input-field="true" class="flex-grow-control"/>
+                <ui:VisualElement name="GammaReferenceBox" class="gamma-reference-box">
+                    <ui:VisualElement name="GammaLogoPreview" class="gamma-logo"/>
+                    <ui:Label text="Réglez jusqu&apos;à ce que le logo soit à peine visible" class="gamma-hint"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

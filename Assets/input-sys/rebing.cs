@@ -36,20 +36,18 @@ public class InteractiveRebind : MonoBehaviour
     {
         Debug.Log("Appuie sur n'importe quelle touche pour remapper le saut...");
 
-        // 1. On désactive l'action pendant qu'on la modifie (recommandé par Unity)
+        // On désactive l'action pendant qu'on la modifie (recommandé par Unity)
         action.Disable();
 
-        // 2. On lance l'opération interactive (exactement comme dans la doc)
-        var rebindOperation = action.PerformInteractiveRebinding()
+        // listen to input to gather the new biding
+        var rebindOperation = action.PerformInteractiveRebinding().WithCancelingThrough("<Keyboard>/escape")
             // .WithControlsExcluding("Mouse") // (Optionnel) Exclure la souris si tu veux
             .OnComplete(operation =>
             {
                 Debug.Log($"<color=green>Rebind réussi ! Nouvelle touche : {action.bindings[0].effectivePath}</color>");
-                
-                // 3. IMPORTANT : Toujours libérer la mémoire (comme indiqué dans la doc)
+                // libérer la mémoire 
                 operation.Dispose();
-
-                // 4. On réactive l'action
+                // réactive l'action
                 action.Enable();
             })
             .OnCancel(operation =>
@@ -60,4 +58,10 @@ public class InteractiveRebind : MonoBehaviour
             })
             .Start(); // Lance l'écoute des entrées clavier/manette
     }
+
+    /*
+    persist rebiding 
+    https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/save-load-rebinds.html
+    
+    */
 }

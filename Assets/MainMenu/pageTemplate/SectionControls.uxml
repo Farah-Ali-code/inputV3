@@ -1,0 +1,51 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="SectionControls" class="tab-section ">
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Sensibilité Souris (Axe X)" class="option-label"/>
+            <ui:Slider name="MouseSensXSlider" low-value="0.1" high-value="10" value="2.0" show-input-field="true" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Sensibilité Souris (Axe Y)" class="option-label"/>
+            <ui:Slider name="MouseSensYSlider" low-value="0.1" high-value="10" value="2.0" show-input-field="true" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Inverser l&apos;axe Y" class="option-label"/>
+            <ui:Toggle name="InvertYToggle" value="false" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Mode S&apos;accroupir" class="option-label"/>
+            <ui:DropdownField name="CrouchModeDropdown" value="Basculer (Toggle)" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Mode Courir" class="option-label"/>
+            <ui:DropdownField name="SprintModeDropdown" value="Maintenir (Hold)" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Mode Viser" class="option-label"/>
+            <ui:DropdownField name="AimModeDropdown" value="Maintenir (Hold)" class="option-control"/>
+        </ui:VisualElement>
+        <ui:Label text="Configuration des touches (Keybindings)" class="subsection-title"/>
+        <ui:VisualElement name="KeybindingsContainer" class="keybindings-list">
+            <ui:VisualElement class="option-row">
+                <ui:Label text="Avancer" class="option-label"/>
+                <ui:Button name="BindMoveForward" text="Z" class="keybind-button"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="option-row">
+                <ui:Label text="Reculer" class="option-label"/>
+                <ui:Button name="BindMoveBackward" text="S" class="keybind-button"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="option-row">
+                <ui:Label text="Gauche" class="option-label"/>
+                <ui:Button name="BindMoveLeft" text="Q" class="keybind-button"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="option-row">
+                <ui:Label text="Droite" class="option-label"/>
+                <ui:Button name="BindMoveRight" text="D" class="keybind-button"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="option-row">
+                <ui:Label text="Interagir" class="option-label"/>
+                <ui:Button name="BindInteract" text="E" class="keybind-button"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

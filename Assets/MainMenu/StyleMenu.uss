@@ -1,0 +1,296 @@
+.root-background {
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    background-image: url("/Assets/MainMenu/Images/cadboard-bg");
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.pda-frame {
+    width: 85%;
+    height: 85%;
+    max-width: 1400px;
+    max-height: 900px;
+    align-items: center;
+    justify-content: center;
+    padding: 3% 7% 3% 15%;
+    background-image: url("/Assets/MainMenu/Images/pda");
+}
+
+.pda-screen {
+    width: 78%;
+    height: 76%;
+    background-color: rgb(15, 25, 15);
+    border-radius: 8px;
+    border-width: 2px;
+    border-color: rgb(50, 130, 50);
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.tab-bar {
+    flex-direction: row;
+    width: 100%;
+    height: 10%;
+    min-height: 40px;
+    max-height: 65px;
+    background-color: rgb(10, 20, 10);
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(50, 130, 50);
+}
+
+.tab-button {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 100%;
+    margin: 0;
+    padding: 4px;
+    border-width: 0;
+    border-right-width: 1px;
+    border-right-color: rgb(30, 80, 30);
+    border-radius: 0;
+    background-color: transparent;
+    color: rgb(100, 180, 100);
+    font-size: 10px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    -unity-text-auto-size: best-fit 5px 10px;
+    -unity-text-generator: advanced;
+}
+
+.tab-button:hover {
+    background-color: rgba(50, 200, 50, 0.15);
+    color: rgb(180, 255, 180);
+}
+
+.tab-active {
+    background-color: rgba(50, 200, 50, 0.3);
+    color: rgb(200, 255, 200);
+    border-bottom-width: 3px;
+    border-bottom-color: rgb(100, 255, 100);
+}
+
+.content-scrollview {
+    flex-grow: 1;
+    width: 100%;
+    padding: 2% 4%;
+    background-color: rgb(22, 36, 22);
+}
+
+.tab-section {
+    width: 100%;
+    flex-direction: column;
+}
+
+.hidden {
+    display: none;
+}
+
+.subsection-title {
+    margin-top: 16px;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(50, 130, 50);
+    color: rgb(120, 240, 120);
+    font-size: 15px;
+    -unity-font-style: bold;
+}
+
+.option-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(12, 20, 12);
+}
+
+.option-row:hover {
+    background-color: rgba(50, 200, 50, 0.1);
+}
+
+.option-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    width: auto;
+    text-wrap: nowrap;
+    color: rgb(140, 210, 140);
+    font-size: 14px;
+    white-space: normal;
+}
+
+.option-control {
+    width: 45%;
+    flex-shrink: 0;
+}
+
+.slider-with-preview {
+    flex-direction: column;
+}
+
+.flex-grow-control {
+    width: 100%;
+}
+
+.gamma-reference-box {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 6px;
+    padding: 6px;
+    background-color: rgb(8, 14, 8);
+    border-width: 1px;
+    border-color: rgb(30, 70, 30);
+    border-radius: 4px;
+}
+
+.gamma-logo {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    margin-right: 8px;
+    background-image: url("/Assets/MainMenu/Images/GammaLogo");
+    -unity-background-scale-mode: scale-to-fit;
+    opacity: 0.2;
+}
+
+.gamma-hint {
+    font-size: 11px;
+    color: rgb(90, 140, 90);
+    white-space: normal;
+    flex-shrink: 1;
+}
+
+.keybindings-list {
+    width: 100%;
+}
+
+.keybind-button {
+    width: 30%;
+    min-width: 100px;
+    height: 32px;
+    background-color: rgb(20, 45, 20);
+    border-width: 1px;
+    border-color: rgb(60, 160, 60);
+    color: rgb(150, 255, 150);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+}
+
+.keybind-button:hover {
+    background-color: rgb(60, 160, 60);
+    color: rgb(10, 20, 10);
+}
+
+.global-footer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 50px;
+    padding: 8px 16px;
+    background-color: rgb(10, 20, 10);
+    border-top-width: 2px;
+    border-top-color: rgb(50, 130, 50);
+}
+
+.footer-spacer {
+    flex-grow: 1;
+}
+
+.footer-button {
+    height: 100%;
+    max-width: 150px;
+    width: 40%;
+    padding: 0 14px;
+    margin: 2px 4px;
+    border-radius: 4px;
+    -unity-text-auto-size: best-fit 5px 10px;
+    -unity-text-generator: advanced;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.btn-reset {
+    background-color: rgba(120, 40, 40, 0.3);
+    border-width: 1px;
+    border-color: rgb(180, 70, 70);
+    color: rgb(255, 170, 170);
+}
+
+.btn-reset:hover {
+    background-color: rgb(160, 50, 50);
+    color: rgb(255, 255, 255);
+}
+
+.btn-cancel {
+    background-color: rgba(50, 70, 50, 0.3);
+    border-width: 1px;
+    border-color: rgb(90, 120, 90);
+    color: rgb(180, 210, 180);
+}
+
+.btn-cancel:hover {
+    background-color: rgb(70, 95, 70);
+    color: rgb(255, 255, 255);
+}
+
+.btn-apply {
+    background-color: rgba(40, 140, 40, 0.85);
+    border-width: 1px;
+    border-color: rgb(100, 240, 100);
+    color: rgb(10, 25, 10);
+}
+
+.btn-apply:hover {
+    background-color: rgb(100, 240, 100);
+    color: rgb(0, 0, 0);
+}
+
+.unity-base-field__label {
+    display: none;
+}
+
+.unity-base-popup-field__input,
+.unity-integer-field__input,
+.unity-float-field__input {
+    background-color: rgb(18, 32, 18);
+    border-color: rgb(50, 130, 50);
+    color: rgb(150, 255, 150);
+    border-radius: 3px;
+}
+
+.unity-base-slider__dragger {
+    background-color: rgb(80, 220, 80);
+    border-radius: 4px;
+}
+
+.unity-base-slider__tracker {
+    background-color: rgb(25, 55, 25);
+}
+
+.content-scrollview .unity-scroller__slider {
+    background-color: rgb(12, 22, 12);
+    border-radius: 2px;
+    width: 6px;
+}
+
+.content-scrollview .unity-base-slider__dragger {
+    background-color: rgb(60, 180, 60);
+    border-radius: 2px;
+    border-width: 0;
+    height: 100%;
+}
+
+.content-scrollview .unity-scroller__low-button,
+.content-scrollview .unity-scroller__high-button {
+    display: none;
+}
+
+.page {
+}

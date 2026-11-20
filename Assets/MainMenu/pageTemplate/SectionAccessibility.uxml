@@ -1,0 +1,24 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="SectionAccessibility" class="tab-section ">
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Langue du texte" class="option-label"/>
+            <ui:DropdownField name="LanguageDropdown" value="Français" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Sous-titres" class="option-label"/>
+            <ui:Toggle name="SubtitlesToggle" value="true" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Taille des sous-titres" class="option-label"/>
+            <ui:DropdownField name="SubtitleSizeDropdown" value="Moyen" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Fond semi-transparent (Sous-titres)" class="option-label"/>
+            <ui:Toggle name="SubtitleBgToggle" value="true" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Mode Daltonien" class="option-label"/>
+            <ui:DropdownField name="ColorblindDropdown" value="Désactivé" class="option-control"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

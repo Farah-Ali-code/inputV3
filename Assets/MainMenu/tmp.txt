@@ -1,0 +1,8 @@
+bon j'ai fait accecibilityen mvp ce qui veut dire que le controlleur gére tt la logique et
+la data classe sert juste a sauvgarder les data 
+honettement la séparation vu et controller tiens a seulement 1 ligne par attribut donc wai
+
+j'ai pas testé accecibility faut que je régle le pb des pages qui s'affiche pas
+
+les tab s'affihce pas je suspect que ce soit a cause du fait que j'utilise maintenant des template faudrait que je fix ça puis que je refactor la classe
+du menu qui gére tt les tab

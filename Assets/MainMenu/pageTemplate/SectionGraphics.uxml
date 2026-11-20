@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="SectionGraphics" class="tab-section ">
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Préréglages globaux" class="option-label"/>
+            <ui:DropdownField name="QualityPresetDropdown" value="Élevé" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Anti-Aliasing" class="option-label"/>
+            <ui:DropdownField name="AntiAliasingDropdown" value="FXAA" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Flou de mouvement (Motion Blur)" class="option-label"/>
+            <ui:Toggle name="MotionBlurToggle" value="false" class="option-control"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="option-row">
+            <ui:Label text="Secousses de caméra (%)" class="option-label"/>
+            <ui:Slider name="ScreenShakeSlider" low-value="0" high-value="100" value="100" show-input-field="true" class="option-control"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
