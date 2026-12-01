@@ -4,6 +4,7 @@ using System.Reflection;
 using NUnit.Framework;
 using uxmlBidingsGeneratorNs;
 
+    //TODO the merged have changes update ts 
     public class MergeDevHandlersAndGeneratedCodeTests{
         private object _targetGeneratorInstance;
         private MethodInfo _mergeMethod;
