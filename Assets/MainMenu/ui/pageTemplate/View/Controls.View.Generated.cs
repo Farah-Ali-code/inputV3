@@ -35,7 +35,7 @@
             this.root= root;
             InputFieldsByName.Clear();
 
-            MouseSensXSlider = root.Q<Slider>("MouseSensXSlider");
+                    MouseSensXSlider = root.Q<Slider>("MouseSensXSlider");
         MouseSensYSlider = root.Q<Slider>("MouseSensYSlider");
         InvertYToggle = root.Q<Toggle>("InvertYToggle");
         CrouchModeDropdown = root.Q<DropdownField>("CrouchModeDropdown");
@@ -47,7 +47,7 @@
         BindMoveRight = root.Q<Button>("BindMoveRight");
         BindInteract = root.Q<Button>("BindInteract");
 
-            if (MouseSensXSlider != null) InputFieldsByName["MouseSensXSlider"] = MouseSensXSlider;
+                    if (MouseSensXSlider != null) InputFieldsByName["MouseSensXSlider"] = MouseSensXSlider;
         if (MouseSensYSlider != null) InputFieldsByName["MouseSensYSlider"] = MouseSensYSlider;
         if (InvertYToggle != null) InputFieldsByName["InvertYToggle"] = InvertYToggle;
         if (CrouchModeDropdown != null) InputFieldsByName["CrouchModeDropdown"] = CrouchModeDropdown;
@@ -59,6 +59,9 @@
         if (BindMoveRight != null) InputFieldsByName["BindMoveRight"] = BindMoveRight;
         if (BindInteract != null) InputFieldsByName["BindInteract"] = BindInteract;
 
+                
+
+            BindInputEvents();
         }
 
         public void BindInputEvents()
@@ -95,31 +98,46 @@
             _controller.OnInputChanged("AimModeDropdown", evt.newValue);
             _controller.OnAimModeDropdownChanged(evt.newValue);
         });
-        BindMoveForward?.RegisterValueChangedCallback(evt =>
+        if (BindMoveForward != null)
         {
-            _controller.OnInputChanged("BindMoveForward", evt.newValue);
-            _controller.OnBindMoveForwardChanged(evt.newValue);
-        });
-        BindMoveBackward?.RegisterValueChangedCallback(evt =>
+            BindMoveForward.clicked += () =>
+            {
+            //    _controller.OnInputChanged("BindMoveForward", null);
+                _controller.OnBindMoveForwardChanged(null);
+            };
+        }
+        if (BindMoveBackward != null)
         {
-            _controller.OnInputChanged("BindMoveBackward", evt.newValue);
-            _controller.OnBindMoveBackwardChanged(evt.newValue);
-        });
-        BindMoveLeft?.RegisterValueChangedCallback(evt =>
+            BindMoveBackward.clicked += () =>
+            {
+            //    _controller.OnInputChanged("BindMoveBackward", null);
+                _controller.OnBindMoveBackwardChanged(null);
+            };
+        }
+        if (BindMoveLeft != null)
         {
-            _controller.OnInputChanged("BindMoveLeft", evt.newValue);
-            _controller.OnBindMoveLeftChanged(evt.newValue);
-        });
-        BindMoveRight?.RegisterValueChangedCallback(evt =>
+            BindMoveLeft.clicked += () =>
+            {
+            //    _controller.OnInputChanged("BindMoveLeft", null);
+                _controller.OnBindMoveLeftChanged(null);
+            };
+        }
+        if (BindMoveRight != null)
         {
-            _controller.OnInputChanged("BindMoveRight", evt.newValue);
-            _controller.OnBindMoveRightChanged(evt.newValue);
-        });
-        BindInteract?.RegisterValueChangedCallback(evt =>
+            BindMoveRight.clicked += () =>
+            {
+            //    _controller.OnInputChanged("BindMoveRight", null);
+                _controller.OnBindMoveRightChanged(null);
+            };
+        }
+        if (BindInteract != null)
         {
-            _controller.OnInputChanged("BindInteract", evt.newValue);
-            _controller.OnBindInteractChanged(evt.newValue);
-        });
+            BindInteract.clicked += () =>
+            {
+            //    _controller.OnInputChanged("BindInteract", null);
+                _controller.OnBindInteractChanged(null);
+            };
+        }
     }
     }
     

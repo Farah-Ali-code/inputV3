@@ -28,16 +28,19 @@
             this.root= root;
             InputFieldsByName.Clear();
 
-            MasterVolumeSlider = root.Q<Slider>("MasterVolumeSlider");
+                    MasterVolumeSlider = root.Q<Slider>("MasterVolumeSlider");
         MusicVolumeSlider = root.Q<Slider>("MusicVolumeSlider");
         SfxVolumeSlider = root.Q<Slider>("SfxVolumeSlider");
         VoiceVolumeSlider = root.Q<Slider>("VoiceVolumeSlider");
 
-            if (MasterVolumeSlider != null) InputFieldsByName["MasterVolumeSlider"] = MasterVolumeSlider;
+                    if (MasterVolumeSlider != null) InputFieldsByName["MasterVolumeSlider"] = MasterVolumeSlider;
         if (MusicVolumeSlider != null) InputFieldsByName["MusicVolumeSlider"] = MusicVolumeSlider;
         if (SfxVolumeSlider != null) InputFieldsByName["SfxVolumeSlider"] = SfxVolumeSlider;
         if (VoiceVolumeSlider != null) InputFieldsByName["VoiceVolumeSlider"] = VoiceVolumeSlider;
 
+                
+
+            BindInputEvents();
         }
 
         public void BindInputEvents()

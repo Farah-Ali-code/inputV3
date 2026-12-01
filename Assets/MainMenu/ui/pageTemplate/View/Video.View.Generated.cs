@@ -29,18 +29,21 @@
             this.root= root;
             InputFieldsByName.Clear();
 
-            DisplayModeDropdown = root.Q<DropdownField>("DisplayModeDropdown");
+                    DisplayModeDropdown = root.Q<DropdownField>("DisplayModeDropdown");
         ResolutionDropdown = root.Q<DropdownField>("ResolutionDropdown");
         VSyncToggle = root.Q<Toggle>("VSyncToggle");
         FpsLimitDropdown = root.Q<DropdownField>("FpsLimitDropdown");
         GammaSlider = root.Q<Slider>("GammaSlider");
 
-            if (DisplayModeDropdown != null) InputFieldsByName["DisplayModeDropdown"] = DisplayModeDropdown;
+                    if (DisplayModeDropdown != null) InputFieldsByName["DisplayModeDropdown"] = DisplayModeDropdown;
         if (ResolutionDropdown != null) InputFieldsByName["ResolutionDropdown"] = ResolutionDropdown;
         if (VSyncToggle != null) InputFieldsByName["VSyncToggle"] = VSyncToggle;
         if (FpsLimitDropdown != null) InputFieldsByName["FpsLimitDropdown"] = FpsLimitDropdown;
         if (GammaSlider != null) InputFieldsByName["GammaSlider"] = GammaSlider;
 
+                
+
+            BindInputEvents();
         }
 
         public void BindInputEvents()

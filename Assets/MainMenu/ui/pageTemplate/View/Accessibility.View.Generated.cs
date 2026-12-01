@@ -29,18 +29,21 @@
             this.root= root;
             InputFieldsByName.Clear();
 
-            LanguageDropdown = root.Q<DropdownField>("LanguageDropdown");
+                    LanguageDropdown = root.Q<DropdownField>("LanguageDropdown");
         SubtitlesToggle = root.Q<Toggle>("SubtitlesToggle");
         SubtitleSizeDropdown = root.Q<DropdownField>("SubtitleSizeDropdown");
         SubtitleBgToggle = root.Q<Toggle>("SubtitleBgToggle");
         ColorblindDropdown = root.Q<DropdownField>("ColorblindDropdown");
 
-            if (LanguageDropdown != null) InputFieldsByName["LanguageDropdown"] = LanguageDropdown;
+                    if (LanguageDropdown != null) InputFieldsByName["LanguageDropdown"] = LanguageDropdown;
         if (SubtitlesToggle != null) InputFieldsByName["SubtitlesToggle"] = SubtitlesToggle;
         if (SubtitleSizeDropdown != null) InputFieldsByName["SubtitleSizeDropdown"] = SubtitleSizeDropdown;
         if (SubtitleBgToggle != null) InputFieldsByName["SubtitleBgToggle"] = SubtitleBgToggle;
         if (ColorblindDropdown != null) InputFieldsByName["ColorblindDropdown"] = ColorblindDropdown;
 
+                
+
+            BindInputEvents();
         }
 
         public void BindInputEvents()

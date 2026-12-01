@@ -31,7 +31,7 @@
             this.root= root;
             InputFieldsByName.Clear();
 
-            TabVideo = root.Q<Button>("TabVideo");
+                    TabVideo = root.Q<Button>("TabVideo");
         TabGraphics = root.Q<Button>("TabGraphics");
         TabAudio = root.Q<Button>("TabAudio");
         TabControls = root.Q<Button>("TabControls");
@@ -39,7 +39,7 @@
         BtnReset = root.Q<Button>("BtnReset");
         BtnApply = root.Q<Button>("BtnApply");
 
-            if (TabVideo != null) InputFieldsByName["TabVideo"] = TabVideo;
+                    if (TabVideo != null) InputFieldsByName["TabVideo"] = TabVideo;
         if (TabGraphics != null) InputFieldsByName["TabGraphics"] = TabGraphics;
         if (TabAudio != null) InputFieldsByName["TabAudio"] = TabAudio;
         if (TabControls != null) InputFieldsByName["TabControls"] = TabControls;
@@ -47,47 +47,71 @@
         if (BtnReset != null) InputFieldsByName["BtnReset"] = BtnReset;
         if (BtnApply != null) InputFieldsByName["BtnApply"] = BtnApply;
 
+                
+
+            BindInputEvents();
         }
 
         public void BindInputEvents()
         {
             if (_controller == null) return;
 
-            TabVideo?.RegisterValueChangedCallback(evt =>
+            if (TabVideo != null)
         {
-            _controller.OnInputChanged("TabVideo", evt.newValue);
-            _controller.OnTabVideoChanged(evt.newValue);
-        });
-        TabGraphics?.RegisterValueChangedCallback(evt =>
+            TabVideo.clicked += () =>
+            {
+            //    _controller.OnInputChanged("TabVideo", null);
+                _controller.OnTabVideoChanged(null);
+            };
+        }
+        if (TabGraphics != null)
         {
-            _controller.OnInputChanged("TabGraphics", evt.newValue);
-            _controller.OnTabGraphicsChanged(evt.newValue);
-        });
-        TabAudio?.RegisterValueChangedCallback(evt =>
+            TabGraphics.clicked += () =>
+            {
+            //    _controller.OnInputChanged("TabGraphics", null);
+                _controller.OnTabGraphicsChanged(null);
+            };
+        }
+        if (TabAudio != null)
         {
-            _controller.OnInputChanged("TabAudio", evt.newValue);
-            _controller.OnTabAudioChanged(evt.newValue);
-        });
-        TabControls?.RegisterValueChangedCallback(evt =>
+            TabAudio.clicked += () =>
+            {
+            //    _controller.OnInputChanged("TabAudio", null);
+                _controller.OnTabAudioChanged(null);
+            };
+        }
+        if (TabControls != null)
         {
-            _controller.OnInputChanged("TabControls", evt.newValue);
-            _controller.OnTabControlsChanged(evt.newValue);
-        });
-        TabAccessibility?.RegisterValueChangedCallback(evt =>
+            TabControls.clicked += () =>
+            {
+            //    _controller.OnInputChanged("TabControls", null);
+                _controller.OnTabControlsChanged(null);
+            };
+        }
+        if (TabAccessibility != null)
         {
-            _controller.OnInputChanged("TabAccessibility", evt.newValue);
-            _controller.OnTabAccessibilityChanged(evt.newValue);
-        });
-        BtnReset?.RegisterValueChangedCallback(evt =>
+            TabAccessibility.clicked += () =>
+            {
+            //    _controller.OnInputChanged("TabAccessibility", null);
+                _controller.OnTabAccessibilityChanged(null);
+            };
+        }
+        if (BtnReset != null)
         {
-            _controller.OnInputChanged("BtnReset", evt.newValue);
-            _controller.OnBtnResetChanged(evt.newValue);
-        });
-        BtnApply?.RegisterValueChangedCallback(evt =>
+            BtnReset.clicked += () =>
+            {
+            //    _controller.OnInputChanged("BtnReset", null);
+                _controller.OnBtnResetChanged(null);
+            };
+        }
+        if (BtnApply != null)
         {
-            _controller.OnInputChanged("BtnApply", evt.newValue);
-            _controller.OnBtnApplyChanged(evt.newValue);
-        });
+            BtnApply.clicked += () =>
+            {
+            //    _controller.OnInputChanged("BtnApply", null);
+                _controller.OnBtnApplyChanged(null);
+            };
+        }
     }
     }
     

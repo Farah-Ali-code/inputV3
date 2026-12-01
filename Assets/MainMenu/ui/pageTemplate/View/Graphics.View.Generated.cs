@@ -28,16 +28,19 @@
             this.root= root;
             InputFieldsByName.Clear();
 
-            QualityPresetDropdown = root.Q<DropdownField>("QualityPresetDropdown");
+                    QualityPresetDropdown = root.Q<DropdownField>("QualityPresetDropdown");
         AntiAliasingDropdown = root.Q<DropdownField>("AntiAliasingDropdown");
         MotionBlurToggle = root.Q<Toggle>("MotionBlurToggle");
         ScreenShakeSlider = root.Q<Slider>("ScreenShakeSlider");
 
-            if (QualityPresetDropdown != null) InputFieldsByName["QualityPresetDropdown"] = QualityPresetDropdown;
+                    if (QualityPresetDropdown != null) InputFieldsByName["QualityPresetDropdown"] = QualityPresetDropdown;
         if (AntiAliasingDropdown != null) InputFieldsByName["AntiAliasingDropdown"] = AntiAliasingDropdown;
         if (MotionBlurToggle != null) InputFieldsByName["MotionBlurToggle"] = MotionBlurToggle;
         if (ScreenShakeSlider != null) InputFieldsByName["ScreenShakeSlider"] = ScreenShakeSlider;
 
+                
+
+            BindInputEvents();
         }
 
         public void BindInputEvents()

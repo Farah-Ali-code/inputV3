@@ -43,12 +43,13 @@
                     nameToRootChildVisualElement[element.name] = element;
                 }
             }
-             _childControllers.Add("Video",new { celanSectionName+MvcType.Controller}(nameToRootChildVisualElement["{celanSectionName}"]));
- _childControllers.Add("Graphics",new { celanSectionName+MvcType.Controller}(nameToRootChildVisualElement["{celanSectionName}"]));
- _childControllers.Add("Audio",new { celanSectionName+MvcType.Controller}(nameToRootChildVisualElement["{celanSectionName}"]));
- _childControllers.Add("Controls",new { celanSectionName+MvcType.Controller}(nameToRootChildVisualElement["{celanSectionName}"]));
- _childControllers.Add("Accessibility",new { celanSectionName+MvcType.Controller}(nameToRootChildVisualElement["{celanSectionName}"]));
+            _childControllers.Add("SectionVideo", new VideoController(nameToRootChildVisualElement["SectionVideo"]));
+_childControllers.Add("SectionGraphics", new GraphicsController(nameToRootChildVisualElement["SectionGraphics"]));
+_childControllers.Add("SectionAudio", new AudioController(nameToRootChildVisualElement["SectionAudio"]));
+_childControllers.Add("SectionControls", new ControlsController(nameToRootChildVisualElement["SectionControls"]));
+_childControllers.Add("SectionAccessibility", new AccessibilityController(nameToRootChildVisualElement["SectionAccessibility"]));
 
+            
         }
         public void OnInputChanged<T>(string name, T newValue)
         {
@@ -160,32 +161,44 @@
 
         // <dev-handlers:start>
         public void OnTabVideoChanged(object value)
-    {
-    }
+        {
+            if (_childControllers.TryGetValue("SectionVideo", out var section))
+                ShowOneChild(section);
+        }
 
-    public void OnTabGraphicsChanged(object value)
-    {
-    }
+        public void OnTabGraphicsChanged(object value)
+        {
+            if (_childControllers.TryGetValue("SectionGraphics", out var section))
+                ShowOneChild(section);
+        }
 
-    public void OnTabAudioChanged(object value)
-    {
-    }
+        public void OnTabAudioChanged(object value)
+        {
+            if (_childControllers.TryGetValue("SectionAudio", out var section))
+                ShowOneChild(section);
+        }
 
-    public void OnTabControlsChanged(object value)
-    {
-    }
+        public void OnTabControlsChanged(object value)
+        {
+            if (_childControllers.TryGetValue("SectionControls", out var section))
+                ShowOneChild(section);
+        }
 
-    public void OnTabAccessibilityChanged(object value)
-    {
-    }
+        public void OnTabAccessibilityChanged(object value)
+        {
+            if (_childControllers.TryGetValue("SectionAccessibility", out var section))
+                ShowOneChild(section);
+        }
 
-    public void OnBtnResetChanged(object value)
-    {
-    }
+        public void OnBtnResetChanged(object value)
+        {
+            LoadFromPlayerPrefs();
+        }
 
-    public void OnBtnApplyChanged(object value)
-    {
-    }
+        public void OnBtnApplyChanged(object value)
+        {
+            SaveToPlayerPrefs();
+        }
         // <dev-handlers:end>
     }
     

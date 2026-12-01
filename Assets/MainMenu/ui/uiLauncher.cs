@@ -4,12 +4,9 @@
             using System.Collections.Generic;
             using System.Collections;
             
-            public class MenuUIControllerScript : MonoBehaviour
+            public class uiLauncher : MonoBehaviour
             {
                 private RootBackgroundController rootControllerClass;
-                private RootBackgroundData rootDataClass;
-                private RootBackgroundView rootViewClass;
-                
                 private bool isMenuOpen = false;
             
                 private void Awake(){
@@ -17,8 +14,16 @@
 
                 private void OnEnable()
                 {
+                    UIDocument rootUxml = GetComponent<UIDocument>();
+
+                    if (rootUxml == null)
+                        return;
+
+                    VisualElement rootVisualElement = rootUxml.rootVisualElement;
+                    if (rootVisualElement == null)
+                        return;
+
                     // init controller and data and view of root uxml
-                    UIDocument  rootUxml = gameObject.GetComponent<UIDocument >();
                     rootControllerClass = new RootBackgroundController(rootUxml.rootVisualElement);
                 }
 

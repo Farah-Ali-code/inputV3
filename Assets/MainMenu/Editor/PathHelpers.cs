@@ -13,7 +13,7 @@ static class PathHelpers
     public static string GetPathFromRootDirProject(string fullPath)
     {
         string projectRoot = Directory.GetParent(Application.dataPath).FullName;
-        return Path.GetRelativePath(projectRoot, fullPath);
+        return Path.GetRelativePath(projectRoot, fullPath!=null?fullPath:"");
     }
 
     public static string GetSelectedUxmlFullPath()
