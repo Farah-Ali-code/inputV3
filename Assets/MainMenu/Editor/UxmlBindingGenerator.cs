@@ -8,614 +8,688 @@ using System.Xml.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
+using System.Runtime.CompilerServices;
+using UnityEditor.Experimental.GraphView;
 
 
- enum MvcType
+//TODO redo the whole path thing ( especialy template for them to be like the child parent tree ) et séparer les template uxml du code générer plzzzz
+
+[assembly: InternalsVisibleTo("Tests")]
+namespace uxmlBidingsGeneratorNs
+{
+
+
+    enum MvcType
     {
         Controller,
         View,
         Data
     }
 
-public class UxmlBindingGenerator
-{
-    private static Dictionary<string, Type> visualElementTypesByName = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase);
-    private string defaultSrcUxml = "Assets/MainMenu/MainMenu.uxml";
-    private string TargetedUxmlRelativePath = "";
-
-    private string rootUxmlFullPath ;
-    private string rootDirFullPath ;
-
-    private readonly HashSet<string> processedUxmlPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    private String templateFolderPath;
-
-    private sealed class TemplateRefInfo
+    public class UxmlBindingGenerator
     {
-        public string PropertyName;
-        public string TemplateKey;
-        public string ResolvedUxmlPath;
-    }
-    
-   
+        private string TargetedUxmlRelativePath = "";
 
-    // unity require a static methode 
-    [MenuItem("Tools/UI Toolkit/Generate Bindings From Selected UXML")]
-    public static void GenerateFromSelectedUxml()
-    {
-        var generator = new UxmlBindingGenerator();
-        generator.Run();
-    }
+        private string rootUxmlFullPath;
+        private string rootDirFullPath;
+        private String templateFolderPath;
 
-    private void Run()
-    {
-        if(string.IsNullOrWhiteSpace(TargetedUxmlRelativePath)){
-            string selectedFullPath = GetSelectedUxmlFullPath();
-            // Convertit en chemin relatif au projet (ex. "Assets/MainMenu/MainMenu.uxml")
-            TargetedUxmlRelativePath = GetPathFromRootDirProject(selectedFullPath);
+        private bool isRootUxml;
 
-            rootUxmlFullPath = GetFullPath(TargetedUxmlRelativePath);
-            rootDirFullPath = Path.GetDirectoryName(rootUxmlFullPath);
+        private VisualElement currentRootVisualElement;
 
-            templateFolderPath = Path.Combine(rootDirFullPath, "pageTemplate");
+        // Dictionnaire associant le nom UXML de l'input à son Type C# concret (ex: "VoiceVolumeSlider" -> typeof(Slider)).
+        // Source doc Unity BaseField<T> : https://docs.unity.com/en-us/engine/6000.5/script-reference/unityengine/uielements/basefield1
+        private static Dictionary<string, Type> visualElementTypesByName = new Dictionary<string, Type>(StringComparer.Ordinal);
 
-            if (!Directory.Exists(templateFolderPath)){
-                Debug.LogWarning($"no template folder detected at : {templateFolderPath}");
+
+        // unity require a static methode 
+        [MenuItem("Tools/UI Toolkit/Generate Bindings From Selected UXML")]
+        public static void GenerateFromSelectedUxml()
+        {
+            var generator = new UxmlBindingGenerator();
+            generator.Run();
+        }
+        /* TODO utilisé if (element is TemplateContainer templateContainer) + mainMenuContentWindow.Children() au lieu des path a la con
+        */
+        private void Run()
+        {
+            if (string.IsNullOrWhiteSpace(TargetedUxmlRelativePath))
+            {
+                string selectedFullPath = PathHelpers.GetSelectedUxmlFullPath();
+                // Convertit en chemin relatif au projet (ex. "Assets/MainMenu/MainMenu.uxml")
+                TargetedUxmlRelativePath = PathHelpers.GetPathFromRootDirProject(selectedFullPath);
+
+                rootUxmlFullPath = PathHelpers.GetFullPath(TargetedUxmlRelativePath);
+                rootDirFullPath = Path.GetDirectoryName(rootUxmlFullPath);
+
+                templateFolderPath = Path.Combine(rootDirFullPath, "pageTemplate");
+
+                if (!Directory.Exists(templateFolderPath))
+                {
+                    Debug.LogWarning($"no template folder detected at : {templateFolderPath}");
+                }
+            }
+            string targetFullPath = PathHelpers.GetFullPath(TargetedUxmlRelativePath);
+            if (!File.Exists(targetFullPath))
+            {
+                Debug.LogWarning("Fichier target introuvable : " + targetFullPath);
+                return;
+            }
+
+            // set current rootvisual element of current uxml
+            VisualTreeAsset asset = Selection.activeObject as VisualTreeAsset;
+            if (asset != null)
+            {
+                TemplateContainer instanceRoot = asset.Instantiate();
+                currentRootVisualElement = instanceRoot.childCount > 0 ? instanceRoot[0] : instanceRoot;
+            }
+            string sectionNameClean = NamingConventionHelpers.ExtractSectionName(currentRootVisualElement.name);
+            string uiLauncherCode = BuilduiLauncher(sectionNameClean);
+            string uiLauncherOutputPath = Path.Combine(rootDirFullPath, "uiLauncher.cs");
+
+            File.WriteAllText(uiLauncherOutputPath, uiLauncherCode, Encoding.UTF8);
+            ProcessCurrentTarget(currentRootVisualElement);
+        }
+
+        public readonly struct namedElement
+        {
+            public readonly string ElementName;
+            public readonly string unityType;
+            public readonly string valueCSharpType;
+
+            public namedElement(string ElementName, string unityType, string valueCSharpType)
+            {
+                this.ElementName = ElementName;
+                this.unityType = unityType;
+                this.valueCSharpType = valueCSharpType;
             }
         }
-        string targetFullPath = GetFullPath(TargetedUxmlRelativePath);
-        if (!File.Exists(targetFullPath)){
-            Debug.LogWarning("Fichier target introuvable : " + targetFullPath);
-            return;
-        }
-        ProcessCurrentTarget();
-    }
-    private void ProcessCurrentTarget(){
-        string dirOfCurrentUxml = Path.GetDirectoryName(TargetedUxmlRelativePath);
-        Debug.Log($"Traitement de {TargetedUxmlRelativePath} dans {dirOfCurrentUxml}");
-
-        XDocument doc = XDocument.Load(TargetedUxmlRelativePath);
-        if (doc.Root == null) return;
-        
-        // 1. Balises <Template> (et <Instance>)
-        List<String> templatesPaths = ExtractTemplateReferencesPath(doc);
-
-        // 2. Éléments ayant un attribut name="..." (dont ceux commençant par "Section")
-        var namedElements = doc.Descendants()
-        .Where(el =>
+        private void ProcessCurrentTarget(VisualElement rootVisualElementOfTarget)
         {
-            string local = el.Name.LocalName;
-            if (local == "Template" || local == "Instance") return false;
-            XAttribute nameAttr = el.Attribute("name");
-            return nameAttr != null && !string.IsNullOrWhiteSpace(nameAttr.Value);
-        })
-        .Select(el => (
-            ElementName: el.Attribute("name").Value.Trim(),
-            ResolvedType: ResolveElementType(el)
-        ))
-        .GroupBy(x => x.ElementName)
-        .Select(g => g.First())
-        .ToList();
+            // TargetedUxmlRelativePath is constant
+            string dirOfCurrentUxml = Path.GetDirectoryName(TargetedUxmlRelativePath);
 
-        // --- Chemins de sortie & génération ---
-        string baseFileName = Path.GetFileNameWithoutExtension(TargetedUxmlRelativePath);
-        string sectionName = ExtractSectionName(baseFileName);
-        string className = ToPascalCase(baseFileName) ;
-       // Normalise les séparateurs pour éviter les faux négatifs sur ==
-        string normalizedCurrentDir = Path.GetFullPath(dirOfCurrentUxml).TrimEnd('/', '\\');
-        string normalizedRootDir = Path.GetFullPath(rootDirFullPath).TrimEnd('/', '\\');
-
-        // Si on est sur le dossier du UXML racine, on reste dans rootDirFullPath ; sinon dans pageTemplate/generated
-        string outputDir = string.Equals(normalizedCurrentDir, normalizedRootDir, StringComparison.OrdinalIgnoreCase)
-            ? normalizedRootDir
-            : Path.Combine(normalizedRootDir, "pageTemplate", "generated");
-
-        string viewDir = Path.Combine(outputDir, MvcType.View.ToString().ToLowerInvariant());
-        string controllerDir = Path.Combine(outputDir, MvcType.Controller.ToString().ToLowerInvariant());
-        string dataDir = Path.Combine(outputDir, MvcType.Data.ToString().ToLowerInvariant());
-
-        Directory.CreateDirectory(viewDir);
-        Directory.CreateDirectory(controllerDir);
-        Directory.CreateDirectory(dataDir);
-
-        string binderBaseName = baseFileName.StartsWith("Section", StringComparison.OrdinalIgnoreCase)
-            ? ToPascalCase(baseFileName)
-            : "Section" + ToPascalCase(sectionName);
-
-        string viewOutputPath = Path.Combine(viewDir, $"{className}.View.Generated.cs");
-        string binderOutputPath = Path.Combine(controllerDir, $"{binderBaseName}.Controller.Generated.cs");
-        string dataOutputPath = Path.Combine(dataDir, $"{binderBaseName}.Data.Generated.cs");
-
-        string controllerTypeName = $"{binderBaseName}Controller";
-        string viewCode = buildGeneratedView(dirOfCurrentUxml, className+"View", controllerTypeName,namedElements);
-        string binderCode = BuildControllerClass(dirOfCurrentUxml, className+"Controller", namedElements);
-        // string dataCode = BuildDataClass(dirOfCurrentUxml, binderBaseName, namedElements);
-
-        File.WriteAllText(viewOutputPath, viewCode, Encoding.UTF8);
-        File.WriteAllText(binderOutputPath, binderCode, Encoding.UTF8);
-        // File.WriteAllText(dataOutputPath, dataCode, Encoding.UTF8);
-
-        foreach (string template in templatesPaths)
-        {
-            TargetedUxmlRelativePath = GetPathFromRootDirProject(template);
-            ProcessCurrentTarget();
-        }
-
-        AssetDatabase.Refresh();
-        Debug.Log($"[UxmlBindingGenerator] Généré : {viewOutputPath}, {binderOutputPath} & {dataOutputPath}");
-    }
-/*
-===================================================================================================
-                            helper path func 
-*/
-        private string GetFullPath(string pathFromRootProjectDir)
-    {
-        string projectRoot = Directory.GetParent(Application.dataPath).FullName;
-        return Path.Combine(projectRoot, pathFromRootProjectDir.TrimStart('/', '\\'));
-    }
-    private string GetPathFromRootDirProject(string fullPath)
-    {
-        string projectRoot = Directory.GetParent(Application.dataPath).FullName;
-        return Path.GetRelativePath(projectRoot, fullPath);
-    }
-
-    private string GetSelectedUxmlFullPath()
-    {
-        if (Selection.activeObject == null){
-            return null;
-        }
-
-        string relativePath = AssetDatabase.GetAssetPath(Selection.activeObject);
-        if (string.IsNullOrWhiteSpace(relativePath) ||
-            !relativePath.EndsWith(".uxml", StringComparison.OrdinalIgnoreCase)){
-            return null;
-        }
-        return GetFullPath(relativePath);
-    }
-
-/*
-===================================================================================================
-                            uxml helper func 
-*/
-    /* extract list of template name out of the document  */
-    private List<String> ExtractTemplateReferencesPath(XDocument doc)
-    {
-        var results = new List<String>();
-
-        foreach (XElement el in doc.Descendants())
-        {
-            string local = el.Name.LocalName;
-            if (local != "Template" && local != "Instance") continue;
-
-            string nameAttr = el.Attribute("name")?.Value?.Trim();
-            string candidatePath = Path.Combine(templateFolderPath, nameAttr + ".uxml");
-            if (File.Exists(candidatePath))
+            List<VisualElement> childsUxml = new List<VisualElement>();
+            CollectOwnVisualElements(rootVisualElementOfTarget, rootVisualElementOfTarget, childsUxml);
+            List<namedElement> namedElements = new List<namedElement>();
+            Debug.Log($"[Debug] Before loop - childsUxml count: {childsUxml.Count}");
+            foreach (VisualElement child in childsUxml)
             {
-                results.Add(candidatePath);
+                if (child is TemplateContainer)
+                    continue;
+
+                if (string.IsNullOrWhiteSpace(child.name))
+                    continue;
+
+                if (UxmlHelpers.IsInputVisualElement(child, out string cSharpValueType))
+                {
+                    if (HasDefaultUnityName(child.name))
+                    {
+                        Debug.Log("there is an input with missing name of type" + child.GetType());
+                    }
+                    else
+                    {
+                        Debug.Log($"child.name : {child.name}");
+                        string elementName = child.name;
+                        string unityType = child.GetType().Name; // ex. "Button", "Slider", "Toggle"
+                        namedElements.Add(new namedElement(elementName, unityType, cSharpValueType));
+                    }
+                }
+            }
+
+            // --- Chemins de sortie & génération ---
+            string sectionName = rootVisualElementOfTarget.name;
+            //TODO check if deprecated then remoove
+            string sectionNameClean = NamingConventionHelpers.ExtractSectionName(rootVisualElementOfTarget.name);
+            //TODO deprecated 
+            //string className = NamingConventionHelpers.ToPascalCase(baseFileName) ;
+            string outputDir;
+            if (isRootUxml)
+            {
+                outputDir = Path.GetDirectoryName(TargetedUxmlRelativePath);
             }
             else
             {
-                Debug.LogError("the following template existe in the uxml :"+nameAttr
-                +" but there is corresponding template in :"+templateFolderPath+
-                "\n because the template is detected it may just not be in the right folder ");
+                outputDir = Path.Combine(Path.GetDirectoryName(TargetedUxmlRelativePath), "pageTemplate");
             }
+
+            string viewDir = Path.Combine(outputDir, MvcType.View.ToString());
+            string controllerDir = Path.Combine(outputDir, MvcType.Controller.ToString());
+            string dataDir = Path.Combine(outputDir, MvcType.Data.ToString());
+
+            Directory.CreateDirectory(viewDir);
+            Directory.CreateDirectory(controllerDir);
+            Directory.CreateDirectory(dataDir);
+
+            string viewOutputPath = Path.Combine(viewDir, $"{sectionNameClean}.{MvcType.View}.Generated.cs");
+            string binderOutputPath = Path.Combine(controllerDir, $"{sectionNameClean}.{MvcType.Controller}.Generated.cs");
+            string dataOutputPath = Path.Combine(dataDir, $"{sectionNameClean}.{MvcType.Data}.Generated.cs");
+
+            string controllerTypeName = $"{sectionNameClean + MvcType.Controller}";
+
+            string viewCode = BuildView(dirOfCurrentUxml, sectionNameClean + MvcType.View, controllerTypeName, namedElements);
+            string controllerCode = BuildController(rootVisualElementOfTarget, dirOfCurrentUxml, sectionNameClean, sectionNameClean + MvcType.View, namedElements);
+            string dataClassCode = BuildDataClass(dirOfCurrentUxml, sectionNameClean + MvcType.Data, namedElements);
+
+            File.WriteAllText(viewOutputPath, viewCode, Encoding.UTF8);
+            File.WriteAllText(binderOutputPath, controllerCode, Encoding.UTF8);
+            File.WriteAllText(dataOutputPath, dataClassCode, Encoding.UTF8);
+
+            isRootUxml = false;
+
+            // File.WriteAllText(dataOutputPath, dataCode, Encoding.UTF8);
+            //pour chaque template a chaque étage de l'arbre appeler process target avec le visual element en question 
+            foreach (VisualElement element in rootVisualElementOfTarget.Query<TemplateContainer>().ToList())
+            {
+                if (element == rootVisualElementOfTarget) continue;
+                ProcessCurrentTarget(element);
+            }
+            AssetDatabase.Refresh();
+            Debug.Log($"[UxmlBindingGenerator] Généré : {viewOutputPath}, {binderOutputPath} & {dataOutputPath}");
         }
-        return results;
-    }
 
-    /*  (template in uxml are just uxml but in another file so you can have a cleaner code )
-    this function search the corresponding uxml file of the template ( must be in the same dire as the uxml that contain the template )*/
-    private static string ResolveTemplateUxmlPath(string srcAttr, string fallbackKey, string templateUxmlPath){
-        if (!string.IsNullOrEmpty(srcAttr)){
-            string cleanSrc = srcAttr.Replace('\\', '/');
-            if (File.Exists(cleanSrc))return cleanSrc;
-
-            string relativeCandidate = templateUxmlPath;
-            if (File.Exists(relativeCandidate))return relativeCandidate;
-
-            string fileNameOnly = Path.GetFileNameWithoutExtension(cleanSrc);
-            string inPageTemplate = FindInPageTemplateFolder(fileNameOnly, templateUxmlPath);
-            if (!string.IsNullOrEmpty(inPageTemplate))return inPageTemplate;
-        }
-        return FindInPageTemplateFolder(fallbackKey, templateUxmlPath);
-    }
-
-    /* search if the there is templpate(uxml file) in parentUxmlPath+pageTemplate   
-        that have the name candidateName of the visual element in our naming pattern
-     */
-    private static string FindInPageTemplateFolder(string candidateName, string parentUxmlPath){
-        string parentDir = Path.GetDirectoryName(parentUxmlPath) ?? "Assets";
-        string pageTemplateDir = Path.Combine(parentDir, "pageTemplate").Replace('\\', '/');
-
-        if (!Directory.Exists(pageTemplateDir))return null;
-
-        string cleanName = Path.GetFileNameWithoutExtension(candidateName);
-        string[] candidates ={
-            $"{cleanName}.uxml",
-            cleanName.StartsWith("Section", StringComparison.OrdinalIgnoreCase)
-                ? $"{cleanName.Substring("Section".Length)}Page.uxml"
-                : $"Section{cleanName}.uxml"
-        };
-        foreach (string candidateFile in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+        /*
+        unity make some visualement itself on certain input i have to discard them to only keep the important one*/
+        public static bool HasDefaultUnityName(string name)
         {
-            string fullPath = Path.Combine(pageTemplateDir, candidateFile).Replace('\\', '/');
-            if (File.Exists(fullPath))
-                return fullPath;
+            if (string.IsNullOrWhiteSpace(name)) return true;
+
+            string trimmed = name.Trim();
+            return trimmed.StartsWith("unity_", StringComparison.OrdinalIgnoreCase) || trimmed.StartsWith("unity-", StringComparison.OrdinalIgnoreCase);
         }
-        return null;
-    }
+        private static void CollectOwnVisualElements(VisualElement current, VisualElement root, List<VisualElement> results)
+        {
+            if (current == null) return;
 
+            foreach (VisualElement child in current.Children())
+            {
+                // Si c'est un sous-template imbriqué, on s'arrête là : on n'entre pas dedans
+                if (child is TemplateContainer)
+                    continue;
 
-    /* create an array to traduct type of visual element into type of c# code ( needed for the input of specifique inout methode)
-    and maybe to persist more efficiently than serialisation */
-    private static void BuildVisualElementTypeCache()
-    {
-        if (visualElementTypesByName != null) return;
-        visualElementTypesByName = new Dictionary<string, Type>(StringComparer.Ordinal);
-        TypeCache.TypeCollection allTypes = TypeCache.GetTypesDerivedFrom<VisualElement>();
-
-        foreach (Type type in allTypes){
-            if (type.IsAbstract) continue;
-            if (!visualElementTypesByName.ContainsKey(type.Name) || type.Namespace == "UnityEngine.UIElements"){
-                visualElementTypesByName[type.Name] = type;
+                results.Add(child);
+                CollectOwnVisualElements(child, root, results);
             }
         }
-        visualElementTypesByName[nameof(VisualElement)] = typeof(VisualElement);
-    }
 
-    private static Type ResolveElementType(XElement element){
-        if (element == null || element.Name == null)
-            return typeof(VisualElement);
-        
-        if (!(visualElementTypesByName.Count > 0)) BuildVisualElementTypeCache();
+        /* replace all of the generated part of the code 
+        and only add!! specifique empty function of input if they are not already declared */
+        private string MergeDevHandlersAndGeneratedCode(
+        string existingDevBlock,
+        List<namedElement> currentInputElements)
+        {
+            var activeMethodNames = new HashSet<string>(StringComparer.Ordinal);
+            var expectedMethods = new List<(string MethodName, string Signature, string ValueTypeName)>();
 
-        string localName = element.Name.LocalName;
+            foreach (var item in currentInputElements)
+            {
+                string pascalName = NamingConventionHelpers.ToPascalCase(item.ElementName);
+                string methodName = $"On{pascalName}Changed";
+                string valueTypeName = item.valueCSharpType;
 
-        if (string.IsNullOrWhiteSpace(localName))
-        return typeof(VisualElement);
+                activeMethodNames.Add(methodName);
+                expectedMethods.Add((methodName, $"public void {methodName}({valueTypeName} value)", valueTypeName));
+            }
 
-    return visualElementTypesByName.TryGetValue(localName, out Type resolvedType) && resolvedType != null
-        ? resolvedType
-        : typeof(VisualElement);
-    }
-    
-/*===================================================================================================
-                            version managment func  
-*/
+            var sb = new StringBuilder();
+            var alreadyPresent = new HashSet<string>(StringComparer.Ordinal);
 
-    /* replace all of the generated part of the code 
-    and only add!! specifique empty function of input if they are not already declared */
-    private string MergeDevHandlersAndGeneratedCode(
-    string existingDevBlock,
-    IEnumerable<(string ElementName, Type ResolvedType)> currentInputElements){
-        var inputs = currentInputElements.ToList();
-        var activeMethodNames = new HashSet<string>(StringComparer.Ordinal);
-        var expectedMethods = new List<(string MethodName, string Signature, string ValueTypeName)>();
+            if (!string.IsNullOrWhiteSpace(existingDevBlock))
+            {
+                /* Détecte les méthodes On...Changed déjà présentes  est suis les cas suivant 
+                nomMethode V = est présent | nomMethode= X est pas présent 
+                nomMethode V + inputField X = // [deprecated]
+                nomMethode X + inputField X =  ? pas sensé arrivé 
+                nomMethode X + inputField V = creer la fonction 
+                nomMethode V + inputField V = rien ou redéclare avec la bonne déclaration  
+                */
+                var lines = existingDevBlock.Replace("\r\n", "\n").Split('\n');
+                var methodRegex = new System.Text.RegularExpressions.Regex(@"\b(On[A-Za-z0-9_]+Changed)\s*\(");
+                bool nextMethodDeprecated = false;
 
-        foreach (var item in inputs){
-            string pascalName = ToPascalCase(item.ElementName);
-            string methodName = $"On{pascalName}Changed";
-            string valueTypeName = FormatCSharpType(GetInputValueType(item.ResolvedType));
+                foreach (var rawLine in lines)
+                {
+                    string line = rawLine;
+                    var match = methodRegex.Match(line);
 
-            activeMethodNames.Add(methodName);
-            expectedMethods.Add((methodName, $"private void {methodName}({valueTypeName} value)", valueTypeName));
-        }
+                    if (match.Success && line.Contains("private void"))
+                    {
+                        string existingMethodName = match.Groups[1].Value;
+                        alreadyPresent.Add(existingMethodName);
 
-        var sb = new StringBuilder();
-        var alreadyPresent = new HashSet<string>(StringComparer.Ordinal);
-
-        if (!string.IsNullOrWhiteSpace(existingDevBlock)){
-            /* Détecte les méthodes On...Changed déjà présentes  est suis les cas suivant 
-            nomMethode V = est présent | nomMethode= X est pas présent 
-            nomMethode V + inputField X = // [deprecated]
-            nomMethode X + inputField X =  error (le script dépend de l'inpput field)
-            nomMethode X + inputField V = creer la fonction 
-            nomMethode V + inputField V = rien ou redéclare avec la bonne déclaration  
-            */
-            var lines = existingDevBlock.Replace("\r\n", "\n").Split('\n');
-            var methodRegex = new System.Text.RegularExpressions.Regex(@"\b(On[A-Za-z0-9_]+Changed)\s*\(");
-            bool nextMethodDeprecated = false;
-
-            foreach (var rawLine in lines){
-                string line = rawLine;
-                var match = methodRegex.Match(line);
-
-                if (match.Success && line.Contains("private void")){
-                    string existingMethodName = match.Groups[1].Value;
-                    alreadyPresent.Add(existingMethodName);
-
-                    if (!activeMethodNames.Contains(existingMethodName) && !nextMethodDeprecated){
-                        sb.AppendLine("    // [DEPRECATED] Input absent du UXML");
+                        if (!activeMethodNames.Contains(existingMethodName) && !nextMethodDeprecated)
+                        {
+                            sb.AppendLine("    // [DEPRECATED] Input absent du UXML");
+                            nextMethodDeprecated = true;
+                        }
+                    }
+                    else if (line.TrimStart().StartsWith("// [DEPRECATED]"))
+                    {
                         nextMethodDeprecated = true;
                     }
+                    else if (!string.IsNullOrWhiteSpace(line) && !line.TrimStart().StartsWith("//"))
+                    {
+                        nextMethodDeprecated = false;
+                    }
+                    sb.AppendLine(line.TrimEnd('\r'));
                 }
-                else if (line.TrimStart().StartsWith("// [DEPRECATED]")){
-                    nextMethodDeprecated = true;
-                }
-                else if (!string.IsNullOrWhiteSpace(line) && !line.TrimStart().StartsWith("//")){
-                    nextMethodDeprecated = false;
-                }
-                sb.AppendLine(line.TrimEnd('\r'));
             }
-        }
-        // Ajoute les nouvelles méthodes / redéclare ou marque dépracated selon les cas précédent 
-        foreach (var expected in expectedMethods){
-            if (alreadyPresent.Contains(expected.MethodName))continue;
-            if (sb.Length > 0 && !sb.ToString().EndsWith("\n\n"))sb.AppendLine();
-            sb.AppendLine($"    {expected.Signature}");
-            sb.AppendLine("    {");
-            sb.AppendLine("    }");
-        }
-        return sb.ToString().TrimEnd('\r', '\n');
-    }
-/*===================================================================================================
-                            build output file function 
-*/
-
-
-    private static string buildGeneratedView(
-    string originalUxmlPath,
-    string className,
-    string controllerTypeName,
-    IEnumerable<(string ElementName, Type ResolvedType)> elements)
-{
-    var elemList = elements.ToList();
-    var inputList = elemList.Where(e => IsInputVisualElement(e.ResolvedType)).ToList();
-
-    var propertiesSb = new StringBuilder();
-    var bindQueriesSb = new StringBuilder();
-    var bindInputsSb = new StringBuilder();
-    var bindInputEventsSb = new StringBuilder();
-
-    foreach (var item in elemList)
-    {
-        string propName = ToPascalCase(item.ElementName);
-        string typeName = FormatTypeName(item.ResolvedType);
-
-        propertiesSb.Append($@"    public {typeName} {propName} {{ get; private set; }}
-");
-        bindQueriesSb.Append($@"        {propName} = root.Q<{typeName}>(""{item.ElementName}"");
-");
-    }
-
-    foreach (var inp in inputList)
-    {
-        string propName = ToPascalCase(inp.ElementName);
-        Type valueType = GetInputValueType(inp.ResolvedType) ?? typeof(object);
-        string valueTypeName = FormatTypeName(valueType);
-        string genericHandlerName = GetGenericInputHandlerName(valueTypeName);
-
-        bindInputsSb.Append($@"        if ({propName} != null) InputFieldsByName[""{inp.ElementName}""] = {propName};
-");
-
-        bindInputEventsSb.Append($@"        {propName}?.RegisterValueChangedCallback(evt =>
-        {{
-            _controller.{genericHandlerName}(""{inp.ElementName}"", evt.newValue);
-            _controller.On{propName}Changed(evt.newValue);
-        }});
-");
-    }
-
-    string template = $@"// <auto-generated>
-// Généré depuis : {originalUxmlPath}
-// </auto-generated>
-using System;
-using System.Collections.Generic;
-using UnityEngine.UIElements;
-
-public partial class {className}
-{{
-    private {controllerTypeName} _controller;
-
-{propertiesSb}    public Dictionary<string, VisualElement> InputFieldsByName {{ get; }} = new Dictionary<string, VisualElement>(StringComparer.Ordinal);
-
-    public void SetController({controllerTypeName} controller)
-    {{
-        _controller = controller;
-    }}
-
-    public void Bind(VisualElement root)
-    {{
-        if (root == null) return;
-        InputFieldsByName.Clear();
-
-{bindQueriesSb}{bindInputsSb}    }}
-
-    public void BindInputEvents()
-    {{
-        if (_controller == null) return;
-
-{bindInputEventsSb}    }}
-}}
-";
-
-    return template;
-}
-
-private static string GetGenericInputHandlerName(string valueTypeName)
-{
-    return valueTypeName switch
-    {
-        "float" or "Single" => "OnFloatInputChanged",
-        "bool" or "Boolean" => "OnBoolInputChanged",
-        "int" or "Int32" => "OnIntInputChanged",
-        "string" or "String" => "OnStringInputChanged",
-        _ => "OnValueInputChanged"
-    };
-}
-    private static string FormatTypeName(Type type){
-        if (type == null || !typeof(VisualElement).IsAssignableFrom(type)) return "VisualElement";
-
-        if (type.Namespace == "UnityEngine.UIElements") return type.Name;
-
-        return string.IsNullOrEmpty(type.Namespace) ? type.Name : $"{type.Namespace}.{type.Name}";
-    }
-
-    private static string ToPascalCase(string raw){
-        string[] parts = raw.Split(new[] { '-', '_', ' ', '.', '/' }, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0) return "Element";
-
-        var sb = new StringBuilder();
-        foreach (string part in parts){
-            string clean = new string(part.Where(char.IsLetterOrDigit).ToArray());
-            if (clean.Length == 0) continue;
-
-            if (char.IsDigit(clean[0])) sb.Append('_');
-
-            sb.Append(char.ToUpperInvariant(clean[0]));
-            if (clean.Length > 1) sb.Append(clean.Substring(1));
-        }
-        return sb.Length > 0 ? sb.ToString() : "Element";
-    }
-
-/*========================================================================
- basicly generate the controller 
-========================================================================*/
-// --- DEBUT SECTION 3 : Helpers InputField & Section ---
-        private static string ExtractSectionName(string rawFileName){
-            string pascal = ToPascalCase(rawFileName);
-            if (pascal.StartsWith("Section", StringComparison.OrdinalIgnoreCase) && pascal.Length > "Section".Length)
-                pascal = pascal.Substring("Section".Length);
-            if (pascal.EndsWith("View", StringComparison.OrdinalIgnoreCase) && pascal.Length > "View".Length)
-                pascal = pascal.Substring(0, pascal.Length - "View".Length);
-            return pascal;
-        }
-        private static bool IsInputVisualElement(Type type){
-            if (type == null || !typeof(VisualElement).IsAssignableFrom(type)) return false;
-
-            Type current = type;
-            while (current != null && current != typeof(object)){
-                if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(BaseField<>))
-                    return true;
-
-                current = current.BaseType;
+            // Ajoute les nouvelles méthodes / redéclare ou marque dépracated selon les cas précédent 
+            foreach (var expected in expectedMethods)
+            {
+                if (alreadyPresent.Contains(expected.MethodName)) continue;
+                if (sb.Length > 0 && !sb.ToString().EndsWith("\n\n")) sb.AppendLine();
+                sb.AppendLine($"    {expected.Signature}");
+                sb.AppendLine("    {");
+                sb.AppendLine("    }");
             }
-            return false;
+            return sb.ToString().TrimEnd('\r', '\n');
         }
-
-        private static Type GetInputValueType(Type inputType){
-            Type current = inputType;
-            while (current != null && current != typeof(object)){
-                if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(BaseField<>))
-                    return current.GetGenericArguments()[0];
-                current = current.BaseType;
-            }
-            return typeof(object);
-        }
-
-        private static string FormatCSharpType(Type type){
-            if (type == typeof(bool)) return "bool";
-            if (type == typeof(int)) return "int";
-            if (type == typeof(float)) return "float";
-            if (type == typeof(double)) return "double";
-            if (type == typeof(string)) return "string";
-
-            if (type.IsGenericType){
-                string genericName = type.Name.Split('`')[0];
-                string args = string.Join(", ", type.GetGenericArguments().Select(FormatCSharpType));
-                string nsPrefix = string.IsNullOrEmpty(type.Namespace) ? string.Empty : $"{type.Namespace}.";
-                return $"{nsPrefix}{genericName}<{args}>";
-            }
-
-            if (type.Namespace == "UnityEngine.UIElements") return type.Name;
-
-            return string.IsNullOrEmpty(type.Namespace) ? type.Name : $"{type.Namespace}.{type.Name}";
-        }
-        // --- FIN SECTION 3 ---
-    /*
-    vas récupérer le fichier de code générer si il existe et récupére la partie dev
-    si ça n'existe pas ressort string vide ""
-    */
-    private string GetExistingDevBlock(string className, MvcType mvcType)
-    {
-        if (string.IsNullOrWhiteSpace(className) || string.IsNullOrWhiteSpace(rootDirFullPath))
-            return "";
-
-        string fileName = className+mvcType.ToString().ToLower()+"Generated.cs";
-        string mvcFolder = mvcType.ToString().ToLowerInvariant();
-
-        string[] candidatePaths =
+        /*===================================================================================================
+                                    build output file function 
+        */
+        private static string BuildView(
+        string originalUxmlPath,
+        string className,
+        string controllerTypeName,
+        List<namedElement> elements)
         {
+
+            var inputList = elements.ToList();
+
+            var propertiesSb = new StringBuilder();
+            var bindQueriesSb = new StringBuilder();
+            var bindInputsSb = new StringBuilder();
+            var bindTemplatesSb = new StringBuilder();
+            var bindInputEventsSb = new StringBuilder();
+
+            propertiesSb.AppendLine($"    public VisualElement root {{ get; private set; }}");
+
+            foreach (namedElement input in inputList)
+            {
+                namedElement item = new namedElement(NamingConventionHelpers.cleanUpSpecialChar(input.ElementName), input.unityType, input.valueCSharpType);
+
+                propertiesSb.AppendLine($"    public {item.unityType} {item.ElementName} {{ get; private set; }}");
+                bindQueriesSb.AppendLine($"        {item.ElementName} = root.Q<{item.unityType}>(\"{item.ElementName}\");");
+
+                string propName = NamingConventionHelpers.ToPascalCase(item.ElementName);
+
+                bindInputsSb.AppendLine($"        if ({propName} != null) InputFieldsByName[\"{item.ElementName}\"] = {propName};");
+
+                bindInputEventsSb.AppendLine($"        {propName}?.RegisterValueChangedCallback(evt =>");
+                bindInputEventsSb.AppendLine($"        {{");
+                bindInputEventsSb.AppendLine($"            _controller.OnInputChanged(\"{item.ElementName}\", evt.newValue);");
+                bindInputEventsSb.AppendLine($"            _controller.On{propName}Changed(evt.newValue);");
+                bindInputEventsSb.AppendLine($"        }});");
+            }
+
+            string template = $@"// <auto-generated>
+    // Généré depuis : {originalUxmlPath}
+    // </auto-generated>
+    using System;
+    using System.Collections.Generic;
+    using UnityEngine.UIElements;
+
+    public class {className}
+    {{
+        private {controllerTypeName} _controller;
+
+    __PROPERTIES__
+        public Dictionary<string, VisualElement> InputFieldsByName {{ get; }} = new Dictionary<string, VisualElement>(StringComparer.Ordinal);
+
+        public void SetController({controllerTypeName} controller)
+        {{
+            _controller = controller;
+        }}
+
+        public void Bind(VisualElement root)
+        {{
+            if (root == null) return;
+            this.root= root;
+            InputFieldsByName.Clear();
+
+    __BIND_QUERIES__
+    __BIND_INPUTS__
+    __BIND_TEMPLATES__    }}
+
+        public void BindInputEvents()
+        {{
+            if (_controller == null) return;
+
+    __BIND_INPUT_EVENTS__    }}
+    }}
+    ";
+
+            return template
+                .Replace("__PROPERTIES__", propertiesSb.ToString())
+                .Replace("__BIND_QUERIES__", bindQueriesSb.ToString())
+                .Replace("__BIND_INPUTS__", bindInputsSb.ToString())
+                .Replace("__BIND_TEMPLATES__", bindTemplatesSb.ToString())
+                .Replace("__BIND_INPUT_EVENTS__", bindInputEventsSb.ToString());
+        }
+
+
+        private static string GetCodeBetweenTag(string content, string startTag, string endTag)
+        {
+            if (string.IsNullOrEmpty(content) || string.IsNullOrEmpty(startTag) || string.IsNullOrEmpty(endTag))
+                return "";
+
+            int startIndex = content.IndexOf(startTag, StringComparison.Ordinal);
+            if (startIndex < 0)
+                return "";
+
+            startIndex += startTag.Length;
+            int endIndex = content.IndexOf(endTag, startIndex, StringComparison.Ordinal);
+            if (endIndex < 0)
+                return "";
+
+            return content.Substring(startIndex, endIndex - startIndex);
+        }
+
+        private string GetExistingDevBlock(string className, MvcType mvcType)
+        {
+            if (string.IsNullOrWhiteSpace(className) || string.IsNullOrWhiteSpace(rootDirFullPath))
+                return "";
+
+            string fileName = className + mvcType.ToString().ToLower() + "Generated.cs";
+            string mvcFolder = mvcType.ToString().ToLowerInvariant();
+
+            string[] candidatePaths =
+            {
             Path.Combine(rootDirFullPath, fileName),
             Path.Combine(rootDirFullPath, "pageTemplate", "generated", mvcFolder, fileName)
         };
 
-        string existingPath = candidatePaths.FirstOrDefault(File.Exists);
-        if (string.IsNullOrEmpty(existingPath))
-            return "";
+            string existingPath = candidatePaths.FirstOrDefault(File.Exists);
+            if (string.IsNullOrEmpty(existingPath))
+                return "";
 
-        string content = File.ReadAllText(existingPath, Encoding.UTF8);
+            string content = File.ReadAllText(existingPath, Encoding.UTF8);
+            return GetCodeBetweenTag(content, "// --- DEV START ---", "// --- DEV END ---");
+        }
 
-        const string startMarker = "// --- DEV START ---";
-        const string endMarker = "// --- DEV END ---";
+        private string BuildController(
+        VisualElement rootElementOfCurrentTarget,
+        string originalUxmlPath,
+        string className,
+        string viewTypeName,
+        List<namedElement> elements)
+        {
 
-        int startIndex = content.IndexOf(startMarker, StringComparison.Ordinal);
-        if (startIndex < 0)
-            return "";
+            var fieldNamesSb = new StringBuilder();
+            var distinctValueTypes = new HashSet<string>(StringComparer.Ordinal);
+            /*
+            deprecated list of input it has no reason to be in the controller
+            // attribute of the controller class
+            foreach (var item in elements)
+            {
+                string valueType = string.IsNullOrWhiteSpace(item.valueCSharpType) ? "object" : item.valueCSharpType;
+                if (valueType != "object")
+                {
+                    distinctValueTypes.Add(valueType);
+                }
+                fieldNamesSb.Append($@"        ""{item.ElementName}"",");
+            }
+            */
 
-        startIndex += startMarker.Length;
-        int endIndex = content.IndexOf(endMarker, startIndex, StringComparison.Ordinal);
-        if (endIndex < 0)
-            return "";
+            var buffersSb = new StringBuilder();
+            var bufferBranchesSb = new StringBuilder();
+            var clearBuffersSb = new StringBuilder();
 
-        return content.Substring(startIndex, endIndex - startIndex);
-    }
-        
-    //existingDevBlock
-    private string BuildControllerClass(
-    string originalUxmlPath,
-    string className,
-    IEnumerable<(string ElementName, Type ResolvedType)> elements){
-    var inputElements = elements
-        .Where(e => IsInputVisualElement(e.ResolvedType))
-        .ToList();
+            var saveBlocksSb = new StringBuilder();
+            var loadBlocksSb = new StringBuilder();
 
-    var fieldNamesSb = new StringBuilder();
-    var handlerEntriesSb = new StringBuilder();
+            foreach (string valType in distinctValueTypes)
+            {
+                string bufferField = UxmlHelpers.GetControllerBufferFieldName(valType);
+                if (bufferField == null) continue;
+                buffersSb.Append($@"    public readonly Dictionary<string, {valType}> {bufferField} = new Dictionary<string, {valType}>(StringComparer.Ordinal);");
 
-    foreach (var item in inputElements){
-        string pascalName = ToPascalCase(item.ElementName);
-        string valueTypeName = FormatCSharpType(GetInputValueType(item.ResolvedType));
+                bufferBranchesSb.Append($@"        if (typeof(T) == typeof({valType}) && newValue is {valType} {valType}Val)
+            {{
+                {bufferField}[name] = {valType}Val;
+                return;
+            }}                     ");
 
-        fieldNamesSb.AppendLine($"        \"{item.ElementName}\",");
-        handlerEntriesSb.AppendLine($"            [\"{item.ElementName}\"] = value => On{pascalName}Changed(({valueTypeName})value),");
-    }
+                clearBuffersSb.Append($@"        {bufferField}.Clear();");
+                saveBlocksSb.Append(UxmlHelpers.BuildPlayerPrefsSaveBlock(valType, bufferField));
+                loadBlocksSb.Append(UxmlHelpers.BuildPlayerPrefsLoadBlock(valType, bufferField));
+            }
 
-    string mergedHandlers = MergeDevHandlersAndGeneratedCode(GetExistingDevBlock(className,MvcType.Controller), inputElements);
+            string visibilityBlock = UxmlHelpers.BuildVisibilityMethodsBlock();
+            //TODO manage overwrite ( it's currently not overwriting precedent chidl instanciation)
+            //check why is there no template detected
+            string childInstantiations;
+            List<TemplateContainer> templateList = new List<TemplateContainer>();
+            CollectTemplateContainers(rootElementOfCurrentTarget, templateList);
+            foreach (VisualElement element in templateList)
+            {
+                string celanSectionName = NamingConventionHelpers.ExtractSectionName(element.name);
+                if (element is TemplateContainer templateContainer)
+                {
+                    string sectionName = NamingConventionHelpers.ExtractSectionName(templateContainer.name);
+                    string controllerName = sectionName + MvcType.Controller.ToString();
+                    childInstantiations ="_childControllers.Add(\""+sectionName+"\", new \""+controllerName+"\"(nameToRootChildVisualElement[ \""+sectionName+"\"]));";
+                }
+            }
+            string existingDevBlock = GetExistingDevBlock(NamingConventionHelpers.GetChildControllerTypeName(className), MvcType.Controller);
+            string mergedHandlers = MergeDevHandlersAndGeneratedCode(existingDevBlock, elements);
 
-    string template = $@"// <auto-generated>
-        // Généré depuis : {originalUxmlPath}
-        // </auto-generated>
-        using System;
-        using System.Collections.Generic;
-        using UnityEngine.UIElements;
+            string template = $@"// <auto-generated>
+    // Généré depuis : {originalUxmlPath}
+    // </auto-generated>
+    using System;
+    using System.Collections.Generic;
+    using UnityEngine.UIElements;
+    using UnityEngine;
 
-        public partial class {className}
+    public class {NamingConventionHelpers.GetChildControllerTypeName(className)} :IUISectionController
+    {{
+        private {NamingConventionHelpers.GetChildViewTypeName(className)} _view;
+        /* IsShown doeas not directly means if the element is shown are not because the update of the attribute can be bypasse in certain 
+         situation ex: parent hidden the child wil maintain it's internal state but will be hidden regardless*/
+        public bool IsShown {{ get; private set; }}
+
+        public {NamingConventionHelpers.GetChildDataTypeName(className)} _data {{ get; private set; }}
+
+        public static readonly HashSet<string> InputFieldNames = new HashSet<string>(StringComparer.Ordinal)
         {{
-            public static readonly HashSet<string> InputFieldNames = new HashSet<string>(StringComparer.Ordinal)
-            {{
-        __FIELD_NAMES__    }};
+            {fieldNamesSb}    
+        }};
+        // visibility methode need to itarate on them they need to be an array
+        public static readonly Dictionary<string, IUISectionController> _childControllers = new Dictionary<string, IUISectionController>();
+        
+        {buffersSb}
+        
 
-            public Dictionary<string, Action<object>> CreateInputFieldHandlers()
-            {{
-                return new Dictionary<string, Action<object>>(StringComparer.Ordinal)
-                {{
-        __HANDLER_ENTRIES__        }};
-            }}
-
-            // <dev-handlers:start>
-        __DEV_HANDLERS__
-            // <dev-handlers:end>
+        public {NamingConventionHelpers.GetChildControllerTypeName(className)}(VisualElement rootVisualElement)
+        {{
+            _view = new {NamingConventionHelpers.GetChildViewTypeName(className)}();
+            _view.SetController(this);
+            _view.Bind(rootVisualElement);
+            initAndCreateChildren();
+            _data = new {NamingConventionHelpers.GetChildDataTypeName(className)}();
         }}
-        ";
 
-            return template
-                .Replace("__FIELD_NAMES__", fieldNamesSb.ToString())
-                .Replace("__HANDLER_ENTRIES__", handlerEntriesSb.ToString())
-                .Replace("__DEV_HANDLERS__", mergedHandlers);
+        public void initAndCreateChildren(){{
+         Dictionary<string,VisualElement> nameToRootChildVisualElement =new System.Collections.Generic.Dictionary<string, VisualElement>();
+            foreach (VisualElement element in _view.root.Query<TemplateContainer>().ToList())
+            {{ 
+                if (element is TemplateContainer templateContainer)
+                {{
+                    nameToRootChildVisualElement[element.name] = element;
+                }}
+            }}
+            {childInstantiations}
+        }}
+        public void OnInputChanged<T>(string name, T newValue)
+        {{
+            if (string.IsNullOrWhiteSpace(name)) return;
+            {bufferBranchesSb}
+        }}
+
+        public void ClearInputBuffers()
+        {{
+            {clearBuffersSb}    
+        }}
+    //TODO for now it save evry descendent may neeed to chang that 
+    public void SaveToPlayerPrefs(string keyPrefix = ""{NamingConventionHelpers.GetChildControllerTypeName(className)}"")
+        {{
+            string prefix = string.IsNullOrWhiteSpace(keyPrefix) ? """" : keyPrefix + ""_"";
+            {saveBlocksSb}        PlayerPrefs.Save();
+        }}
+    
+    //TODO for now it save evry descendent may neeed to chang that 
+    public void LoadFromPlayerPrefs(string keyPrefix = ""{NamingConventionHelpers.GetChildControllerTypeName(className)}"")
+        {{
+            string prefix = string.IsNullOrWhiteSpace(keyPrefix) ? """" : keyPrefix + ""_"";
+            {loadBlocksSb}    
+        }}
+    // manage visiblity and instansiation of childs 
+    /*
+    ============================================================================================================================================
+                                                visibility and child visibility section 
+    ============================================================================================================================================
+    */
+    {visibilityBlock}
+
+        // <dev-handlers:start>
+    {mergedHandlers}
+        // <dev-handlers:end>
+    }}
+    ";
+
+            return template;
+        }
+
+        private static void CollectTemplateContainers(VisualElement current, List<TemplateContainer> results)
+        {
+            if (current == null) return;
+
+            foreach (VisualElement child in current.Children())
+            {
+                if (child is TemplateContainer templateContainer)
+                {
+                    results.Add(templateContainer);
+                }
+
+                // Descend dans les enfants, même si 'child' est ou n'est pas un TemplateContainer
+                CollectTemplateContainers(child, results);
+            }
+        }
+
+        private static string BuildDataClass(
+        string originalUxmlPath,
+        string className,
+        List<namedElement> elements)
+        {
+            var inputElements = elements.ToList();
+            var distinctValueTypes = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var item in inputElements)
+            {
+                string valueType = string.IsNullOrWhiteSpace(item.valueCSharpType) ? "object" : item.valueCSharpType;
+                if (valueType != "object" && UxmlHelpers.GetDataBufferFieldName(valueType) != null)
+                {
+                    distinctValueTypes.Add(valueType);
+                }
+            }
+
+            var fieldsSb = new StringBuilder();
+            var branchesSb = new StringBuilder();
+            var clearsSb = new StringBuilder();
+
+
+            foreach (string valType in distinctValueTypes)
+            {
+                string bufferField = UxmlHelpers.GetDataBufferFieldName(valType);
+
+                fieldsSb.Append($@"    public readonly Dictionary<string, {valType}> {bufferField} = new Dictionary<string, {valType}>(StringComparer.Ordinal);
+");
+
+                branchesSb.Append($@"        if (typeof(T) == typeof({valType}) && newValue is {valType} {valType}Val)
+        {{
+            {bufferField}[name] = {valType}Val;
+            return;
+        }}
+");
+
+                clearsSb.Append($@"        {bufferField}.Clear();
+");
+
+            }
+
+            string template = $@"// <auto-generated>
+// Généré depuis : {originalUxmlPath}
+// </auto-generated>
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class {className}
+{{
+//it goes slightly faster to have an aray for each type instead of object 
+{fieldsSb}
+    public void OnInputChanged<T>(string name, T newValue)
+    {{
+        if (string.IsNullOrWhiteSpace(name)) return;
+
+{branchesSb}    }}
+
+    public void Clear()
+    {{
+{clearsSb}    }}
+
+
+}}
+";
+
+            return template;
+        }
+
+        private static string BuilduiLauncher(string sectionName)
+        {
+            return $@"using UnityEngine;
+            using UnityEngine.UIElements;
+            using UnityEngine.InputSystem;
+            using System.Collections.Generic;
+            using System.Collections;
+            
+            public class uiLauncher : MonoBehaviour
+            {{
+                private {NamingConventionHelpers.GetChildControllerTypeName(sectionName)} rootControllerClass;
+                private {NamingConventionHelpers.GetChildDataTypeName(sectionName)} rootDataClass;
+                private {NamingConventionHelpers.GetChildViewTypeName(sectionName)} rootViewClass;
+                
+                private bool isMenuOpen = false;
+            
+                private void Awake(){{
+                }}
+
+                private void OnEnable()
+                {{
+                    // init controller and data and view of root uxml
+                    UIDocument  rootUxml = gameObject.GetComponent<UIDocument >();
+                    rootControllerClass = new {NamingConventionHelpers.GetChildControllerTypeName(sectionName)}(rootUxml.rootVisualElement);
+                }}
+
+                public void OnToggleMenu(InputAction.CallbackContext context){{
+                    // On ne réagit qu'à la phase ""Performed"" pour éviter les doublons (Started/Canceled)
+                    if (!context.performed) return;
+                    Debug.Log(""toggleMenu"");
+
+                    if(isMenuOpen){{
+                        rootControllerClass.Show();
+                    }}else{{
+                        rootControllerClass.Hide();
+                    }}
+                    isMenuOpen = !isMenuOpen;
+                }}
+            }}
+            ";
+        }
     }
-    // --- FIN SECTION 4 ---   
-/*========================================================================
- basicly generate the data class
-========================================================================*/
+
 }
 #endif
