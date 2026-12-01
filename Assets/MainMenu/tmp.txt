@@ -1,8 +1,91 @@
-bon j'ai fait accecibilityen mvp ce qui veut dire que le controlleur gére tt la logique et
-la data classe sert juste a sauvgarder les data 
-honettement la séparation vu et controller tiens a seulement 1 ligne par attribut donc wai
+a faire :
 
-j'ai pas testé accecibility faut que je régle le pb des pages qui s'affiche pas
+finir la generation du controller :
 
-les tab s'affihce pas je suspect que ce soit a cause du fait que j'utilise maintenant des template faudrait que je fix ça puis que je refactor la classe
-du menu qui gére tt les tab
+-faire un main master qui instancie tt les autres
+
+-transformer tt les controller vue et data en singleton 
+
+-la création des classes se fait maintenant dans les bon fichier sauf pour le root uxml file 
+
+-delete the automatique visual element in the view
+
+-faire la doc et la nomonclature 
+
+-automatisé la generation de dataclass
+
+-testé les cas d'overwrite 
+
+-rédiger dataflow
+
+-rédiger readMe
+
+
+
+
+===================
+persiste data 
+===================
+
+
+
+PlayerPrefs
+Comment ça marche : Stocke des paires clé/valeur simples (int, float, string) dans un emplacement géré par l'OS (Registre Windows, plist sur macOS, SharedPreferences sur Android, etc.).   
+DEV Community
+
+Avantages / désavantages subtils : Très rapide à mettre en place et multiplateforme. En revanche, tout est regroupé au même endroit (pas idéal pour plusieurs slots de sauvegarde ou un cloud save), la taille/structure est limitée, ce n'est pas chiffré et le joueur peut facilement bricoler les valeurs.   
+DEV Community
+
+Cas d'utilisation : Préférences et options légères (volume audio, qualité graphique, langue, dernier niveau débloqué).   
+DEV Community
+
+2. JSON (JsonUtility, JSON.Net / Newtonsoft)   
+Unity
+Comment ça marche : Sérialise des objets/structures C# en texte JSON, que tu écris ensuite toi-même dans un fichier (ex. via Application.persistentDataPath) ou que tu envoies sur un réseau. JsonUtility est natif et rapide mais limité ; JSON.Net est plus complet/flexible mais plus lourd et a des nuances selon les plateformes.   
+Unity
++ 1
+
+Avantages / désavantages subtils : Lisible par un humain (pratique pour débugger ou éditer à la main) et pratique pour échanger avec un serveur/API. Le revers : les fichiers sont plus lourds qu'en binaire et facilement modifiables par l'utilisateur (sauf chiffrement/vérification).
+
+Cas d'utilisation : Sauvegardes structurées lisibles (progression, inventaire, stats), fichiers de configuration ou échanges de données avec un backend.
+
+3. Formats binaires (MessagePack, Protobuf / Protobuf-net)   
+Unity
+Comment ça marche : Convertit tes données en flux binaire compact et rapide à lire/écrire, souvent avec des schémas ou balises efficaces.   
+DEV Community
+
+Avantages / désavantages subtils : Plus léger et plus performant que le texte (JSON/XML) tout en restant multiplateforme et adapté au réseau. Moins lisible directement à l'œil nu (ce qui complique un peu le debug sans outil), mais ce n'est pas une vraie sécurité anti-triche à elle seule.   
+Unity
+
+Cas d'utilisation : États de jeu volumineux ou fréquents, sauvegardes optimisées en taille/temps de chargement, ou transfert réseau efficace.
+
+4. BinaryFormatter (à éviter)   
+Unity
+Comment ça marche : Sérialise directement des objets .NET en binaire.
+
+Avantage / désavantage subtil : Facile à croiser dans de vieux tutos, mais présente de graves failles de sécurité lors de la désérialisation : l'article insiste pour ne pas l'utiliser.   
+DEV Community
+
+Cas d'utilisation : Aucun en production — à remplacer par JSON, MessagePack, Protobuf, etc.   
+Unity
+
+5. XML
+Comment ça marche : Format texte structuré par balises, supporté nativement par .NET.
+
+Avantages / désavantages subtils : Lisible et structuré (avec des fonctionnalités comme les namespaces), mais verbeux et plus lourd en taille/parsing que le binaire ou le JSON.   
+Unity
+
+Cas d'utilisation : Données structurées/hiérarchiques où la lisibilité ou l'interopérabilité XML est recherchée.   
+Unity
+
+6. Solutions prêtes à l'emploi (ex. EasySave)   
+Unity
+Comment ça marche : Packages/plugins (notamment sur l'Asset Store) qui encapsulent la sérialisation, l'écriture fichier, le chiffrement ou la gestion d'objets Unity.   
+Unity
+
+Avantages / désavantages subtils : Gain de temps énorme et fonctionnalités clés en main (chiffrement, gestion de types variés, peu de code). En contrepartie, dépendance externe (souvent payante) et parfois un peu d'"opacité" si tu veux un contrôle ultra-fin sur le format.   
+DEV Community
+
+Cas d'utilisation : Projets qui veulent une solution complète rapidement (chiffrement, types complexes, gain de temps) sans coder tout le système de fichiers de zéro.   
+Unity
++ 1
