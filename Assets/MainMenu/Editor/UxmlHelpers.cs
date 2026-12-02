@@ -78,7 +78,26 @@ public static class UxmlHelpers
     // dependant on the currentinstances 
     // public static List<String> ExtractTemplateReferencesPath(XDocument doc)
     
-    
+    public static Dictionary<string, string> GetFileNameToPath(string rootDirFullPath, string suffix = "Generated.cs")
+{
+    var fileNameToPath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    if (string.IsNullOrWhiteSpace(rootDirFullPath) || !Directory.Exists(rootDirFullPath))
+        return fileNameToPath;
+
+    foreach (string filePath in Directory.EnumerateFiles(rootDirFullPath, $"*{suffix}", SearchOption.AllDirectories))
+    {
+        string fileName = Path.GetFileName(filePath);
+
+        // Garde le premier trouvé si deux dossiers ont un fichier au même nom
+        if (!fileNameToPath.ContainsKey(fileName))
+        {
+            fileNameToPath[fileName] = filePath;
+        }
+    }
+
+    return fileNameToPath;
+}
 
 
  /*
@@ -98,6 +117,9 @@ public static string GetDataBufferFieldName(string csharpValueType) => csharpVal
     _ => null
 };
 
+//TODO should be deprecated plz test
+
+//TODO refactor we are not using primary type anymore because we are serialising all of the data class ( we are using json+ serialisaiton)
 public static string BuildPlayerPrefsSaveBlock(string valType, string bufferField) => valType switch
 {
     "float" => $@"        foreach (var pair in {bufferField})
@@ -137,6 +159,7 @@ public static string BuildPlayerPrefsSaveBlock(string valType, string bufferFiel
     _ => string.Empty
 };
 
+//TODO refactor we are not using primary type anymore because we are serialising all of the data class ( we are using json+ serialisaiton)
 public static string BuildPlayerPrefsLoadBlock(string valType, string bufferField) => valType switch
 {
     "float" => $@"        foreach (var pair in {bufferField})

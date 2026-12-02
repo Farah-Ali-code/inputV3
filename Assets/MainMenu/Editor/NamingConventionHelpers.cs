@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using uxmlBidingsGeneratorNs;
 
 public static class NamingConventionHelpers{
     
@@ -53,6 +54,7 @@ public static class NamingConventionHelpers{
             return rawFileName.Remove(0,section.Length);
         }
 
+    
     public static string GetChildViewTypeName(string childTemplatePath) => $"{GetChildBaseName(childTemplatePath)}View";
     public static string GetChildDataTypeName(string childTemplatePath) => $"{GetChildBaseName(childTemplatePath)}Data";
     public static string GetChildControllerTypeName(string childTemplatePath) => $"{GetChildBaseName(childTemplatePath)}Controller";

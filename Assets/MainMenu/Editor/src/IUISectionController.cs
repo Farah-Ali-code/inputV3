@@ -40,10 +40,5 @@ public interface IUISectionController
     /// </summary>
     void ApplyShowStateToAll();
 
-    public void OnInputChanged<T>(string name, T newValue);
-    public void ClearInputBuffers();
-    public void SaveToPlayerPrefs(string keyPrefix = "MainMenuController");
-
-    public void LoadFromPlayerPrefs(string keyPrefix = "MainMenuController");
 
 }

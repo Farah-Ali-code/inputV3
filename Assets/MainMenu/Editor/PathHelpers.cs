@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using System.Collections.Generic;
+
 static class PathHelpers
 {
     public static string GetFullPath(string pathFromRootProjectDir)
@@ -29,5 +31,29 @@ static class PathHelpers
         }
         return GetFullPath(relativePath);
     }
+
+
+    public static Dictionary<string, string> GetFileNameToPath(string rootDirFullPath, string suffix = "Generated.cs")
+    {
+        var fileNameToPath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (string.IsNullOrWhiteSpace(rootDirFullPath) || !Directory.Exists(rootDirFullPath))
+            return fileNameToPath;
+
+        foreach (string filePath in Directory.EnumerateFiles(rootDirFullPath, $"*{suffix}", SearchOption.AllDirectories))
+        {
+            string fileName = Path.GetFileName(filePath);
+
+            // Garde le premier trouvé si deux dossiers ont un fichier au même nom
+            if (!fileNameToPath.ContainsKey(fileName))
+            {
+                fileNameToPath[fileName] = filePath;
+            }
+        }
+        return fileNameToPath;
+    }
+
+
+
 
 }

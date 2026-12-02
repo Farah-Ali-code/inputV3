@@ -9,10 +9,10 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 using System.Runtime.CompilerServices;
-using UnityEditor.Experimental.GraphView;
+using System.Text.RegularExpressions;
 
 
-//TODO redo the whole path thing ( especialy template for them to be like the child parent tree ) et séparer les template uxml du code générer plzzzz
+//TODO dynamicly in a tree search old generated file to not overwrite code 
 
 [assembly: InternalsVisibleTo("Tests")]
 namespace uxmlBidingsGeneratorNs
@@ -36,7 +36,11 @@ namespace uxmlBidingsGeneratorNs
 
         private bool isRootUxml;
 
+        private bool detailInputInfo = false;
+
         private VisualElement currentRootVisualElement;
+
+        private Dictionary<string, string> fileNameToPath = new Dictionary<string, string>();
 
         // Dictionnaire associant le nom UXML de l'input à son Type C# concret (ex: "VoiceVolumeSlider" -> typeof(Slider)).
         // Source doc Unity BaseField<T> : https://docs.unity.com/en-us/engine/6000.5/script-reference/unityengine/uielements/basefield1
@@ -50,8 +54,6 @@ namespace uxmlBidingsGeneratorNs
             var generator = new UxmlBindingGenerator();
             generator.Run();
         }
-        /* TODO utilisé if (element is TemplateContainer templateContainer) + mainMenuContentWindow.Children() au lieu des path a la con
-        */
         private void Run()
         {
             if (string.IsNullOrWhiteSpace(TargetedUxmlRelativePath))
@@ -59,12 +61,12 @@ namespace uxmlBidingsGeneratorNs
                 string selectedFullPath = PathHelpers.GetSelectedUxmlFullPath();
                 // Convertit en chemin relatif au projet (ex. "Assets/MainMenu/MainMenu.uxml")
                 TargetedUxmlRelativePath = PathHelpers.GetPathFromRootDirProject(selectedFullPath);
-
                 rootUxmlFullPath = PathHelpers.GetFullPath(TargetedUxmlRelativePath);
                 rootDirFullPath = Path.GetDirectoryName(rootUxmlFullPath);
 
-                templateFolderPath = Path.Combine(rootDirFullPath, "pageTemplate");
+                fileNameToPath = PathHelpers.GetFileNameToPath(rootDirFullPath);
 
+                templateFolderPath = Path.Combine(rootDirFullPath, "pageTemplate");
                 if (!Directory.Exists(templateFolderPath))
                 {
                     Debug.LogWarning($"no template folder detected at : {templateFolderPath}");
@@ -92,6 +94,29 @@ namespace uxmlBidingsGeneratorNs
             ProcessCurrentTarget(currentRootVisualElement);
         }
 
+        private void WriteGeneratedFile(string fileName, string defaultTargetPath, string newContent)
+        {
+            string outputPath = defaultTargetPath;
+
+            if (fileNameToPath != null && fileNameToPath.TryGetValue(fileName, out string existingPath) && !string.IsNullOrWhiteSpace(existingPath))
+            {
+                outputPath = existingPath;
+            }
+
+            string directory = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrWhiteSpace(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(outputPath, newContent, Encoding.UTF8);
+
+            if (fileNameToPath != null)
+            {
+                fileNameToPath[fileName] = outputPath;
+            }
+        }
+
         public readonly struct namedElement
         {
             public readonly string ElementName;
@@ -111,9 +136,11 @@ namespace uxmlBidingsGeneratorNs
             string dirOfCurrentUxml = Path.GetDirectoryName(TargetedUxmlRelativePath);
 
             List<VisualElement> childsUxml = new List<VisualElement>();
+            //retrives only the visual element of the current uxml file 
             CollectOwnVisualElements(rootVisualElementOfTarget, rootVisualElementOfTarget, childsUxml);
             List<namedElement> namedElements = new List<namedElement>();
-            Debug.Log($"[Debug] Before loop - childsUxml count: {childsUxml.Count}");
+            if (detailInputInfo) Debug.Log($"[Debug] Before loop - childsUxml count: {childsUxml.Count}");
+
             foreach (VisualElement child in childsUxml)
             {
                 if (child is TemplateContainer)
@@ -126,11 +153,11 @@ namespace uxmlBidingsGeneratorNs
                 {
                     if (HasDefaultUnityName(child.name))
                     {
-                        Debug.Log("there is an input with missing name of type" + child.GetType());
+                        if (detailInputInfo) Debug.Log("there is an input with missing name of type" + child.GetType());
                     }
                     else
                     {
-                        Debug.Log($"child.name : {child.name}");
+                        if (detailInputInfo) Debug.Log($"child.name : {child.name}");
                         string elementName = child.name;
                         string unityType = child.GetType().Name; // ex. "Button", "Slider", "Toggle"
                         namedElements.Add(new namedElement(elementName, unityType, cSharpValueType));
@@ -139,31 +166,23 @@ namespace uxmlBidingsGeneratorNs
             }
 
             // --- Chemins de sortie & génération ---
-            string sectionName = rootVisualElementOfTarget.name;
-            //TODO check if deprecated then remoove
-            string sectionNameClean = NamingConventionHelpers.ExtractSectionName(rootVisualElementOfTarget.name);
-            //TODO deprecated 
-            //string className = NamingConventionHelpers.ToPascalCase(baseFileName) ;
-            string outputDir;
-            if (isRootUxml)
-            {
-                outputDir = Path.GetDirectoryName(TargetedUxmlRelativePath);
-            }
-            else
-            {
-                outputDir = Path.Combine(Path.GetDirectoryName(TargetedUxmlRelativePath), "pageTemplate");
-            }
 
+            string sectionNameClean = NamingConventionHelpers.ExtractSectionName(rootVisualElementOfTarget.name);
+            string outputDir;
+
+            outputDir = Path.Combine(Path.GetDirectoryName(TargetedUxmlRelativePath), "generatedFiles");
+            Directory.CreateDirectory(outputDir);
             string viewDir = Path.Combine(outputDir, MvcType.View.ToString());
             string controllerDir = Path.Combine(outputDir, MvcType.Controller.ToString());
             string dataDir = Path.Combine(outputDir, MvcType.Data.ToString());
+
 
             Directory.CreateDirectory(viewDir);
             Directory.CreateDirectory(controllerDir);
             Directory.CreateDirectory(dataDir);
 
             string viewOutputPath = Path.Combine(viewDir, $"{sectionNameClean}.{MvcType.View}.Generated.cs");
-            string binderOutputPath = Path.Combine(controllerDir, $"{sectionNameClean}.{MvcType.Controller}.Generated.cs");
+            string controllerOutputPath = Path.Combine(controllerDir, $"{sectionNameClean}.{MvcType.Controller}.Generated.cs");
             string dataOutputPath = Path.Combine(dataDir, $"{sectionNameClean}.{MvcType.Data}.Generated.cs");
 
             string controllerTypeName = $"{sectionNameClean + MvcType.Controller}";
@@ -172,9 +191,15 @@ namespace uxmlBidingsGeneratorNs
             string controllerCode = BuildController(rootVisualElementOfTarget, dirOfCurrentUxml, sectionNameClean, sectionNameClean + MvcType.View, namedElements);
             string dataClassCode = BuildDataClass(dirOfCurrentUxml, sectionNameClean + MvcType.Data, namedElements);
 
-            File.WriteAllText(viewOutputPath, viewCode, Encoding.UTF8);
-            File.WriteAllText(binderOutputPath, controllerCode, Encoding.UTF8);
-            File.WriteAllText(dataOutputPath, dataClassCode, Encoding.UTF8);
+            // if there is already a file with correct name it fill it instead of creating a new one ,it allows flexibility for ex: the dev don't like how i ordered generated files
+            WriteGeneratedFile(NamingConventionHelpers.ToPascalCase(sectionNameClean) + "." +
+            MvcType.View.ToString() + ".Generated.cs", viewOutputPath, viewCode);
+
+            WriteGeneratedFile(NamingConventionHelpers.ToPascalCase(sectionNameClean) + "." +
+            MvcType.Controller.ToString() + ".Generated.cs", controllerOutputPath, controllerCode);
+
+            WriteGeneratedFile(NamingConventionHelpers.ToPascalCase(sectionNameClean) + "." +
+            MvcType.Data.ToString() + ".Generated.cs", dataOutputPath, dataClassCode);
 
             isRootUxml = false;
 
@@ -186,7 +211,7 @@ namespace uxmlBidingsGeneratorNs
                 ProcessCurrentTarget(element);
             }
             AssetDatabase.Refresh();
-            Debug.Log($"[UxmlBindingGenerator] Généré : {viewOutputPath}, {binderOutputPath} & {dataOutputPath}");
+            Debug.Log($"[UxmlBindingGenerator] Généré : {viewOutputPath}, {controllerOutputPath} & {dataOutputPath}");
         }
 
         /*
@@ -213,78 +238,165 @@ namespace uxmlBidingsGeneratorNs
             }
         }
 
-        /* replace all of the generated part of the code 
-        and only add!! specifique empty function of input if they are not already declared */
+        private static readonly Regex MethodBlockRegex = new Regex(
+    @"^[ \t]*// <methode:start:(?<name>[A-Za-z0-9_]+)>\r?\n(?<content>.*?^[ \t]*// <methode:end:\k<name>>[^\r\n]*)",
+    RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.Compiled);
+
+        private static readonly Regex DevPartRegex = new Regex(
+            @"// <dev-part:start>\r?\n(?<dev>.*?)[ \t]*// <dev-part:end>",
+            RegexOptions.Singleline | RegexOptions.Compiled);
+
         private string MergeDevHandlersAndGeneratedCode(
-        string existingDevBlock,
-        List<namedElement> currentInputElements)
+            string existingDevBlock,
+            List<namedElement> currentInputElements)
         {
-            var activeMethodNames = new HashSet<string>(StringComparer.Ordinal);
-            var expectedMethods = new List<(string MethodName, string Signature, string ValueTypeName)>();
-
-            foreach (var item in currentInputElements)
+            // build list of methodes that should be there -------------------------------------------------------------- 
+            var expectedByMethod = new Dictionary<string, (string Signature, string ElementName,bool isButton)>(StringComparer.Ordinal);
+            if (currentInputElements != null)
             {
-                string pascalName = NamingConventionHelpers.ToPascalCase(item.ElementName);
-                string methodName = $"On{pascalName}Changed";
-                string valueTypeName = item.valueCSharpType;
+                foreach (var item in currentInputElements)
+                {
+                    if (item.Equals(null) || string.IsNullOrWhiteSpace(item.ElementName))
+                        continue;
 
-                activeMethodNames.Add(methodName);
-                expectedMethods.Add((methodName, $"public void {methodName}({valueTypeName} value)", valueTypeName));
+                    string pascalName = NamingConventionHelpers.ToPascalCase(item.ElementName);
+                    string methodName = $"On{pascalName}Changed";
+                    string signature = $"public void {methodName}({item.valueCSharpType} value)";
+
+                    expectedByMethod[methodName] = (signature, item.ElementName,item.unityType == "Button");
+                }
             }
+            //--------------------------------------------------------------
 
-            var sb = new StringBuilder();
-            var alreadyPresent = new HashSet<string>(StringComparer.Ordinal);
+            var existingBlocksByName = new Dictionary<string, string>(StringComparer.Ordinal);
+            var leftoverParts = new List<string>();
 
             if (!string.IsNullOrWhiteSpace(existingDevBlock))
             {
-                /* Détecte les méthodes On...Changed déjà présentes  est suis les cas suivant 
-                nomMethode V = est présent | nomMethode= X est pas présent 
-                nomMethode V + inputField X = // [deprecated]
-                nomMethode X + inputField X =  ? pas sensé arrivé 
-                nomMethode X + inputField V = creer la fonction 
-                nomMethode V + inputField V = rien ou redéclare avec la bonne déclaration  
-                */
-                var lines = existingDevBlock.Replace("\r\n", "\n").Split('\n');
-                var methodRegex = new System.Text.RegularExpressions.Regex(@"\b(On[A-Za-z0-9_]+Changed)\s*\(");
-                bool nextMethodDeprecated = false;
-
-                foreach (var rawLine in lines)
+                string normalized = existingDevBlock.Replace("\r\n", "\n");
+                int lastIndex = 0;
+                //regex for ex: <methode:start:OnDropDownMenuChanged>
+                foreach (Match match in MethodBlockRegex.Matches(normalized))
                 {
-                    string line = rawLine;
-                    var match = methodRegex.Match(line);
+                    // match.Index = pos de // <methode:methode:start:...> en nb de char
+                    //   lastIndex= // <methode:methode:end:...> de la méthode précédente
+                    if (match.Index > lastIndex)
+                    {
+                        string gap = normalized.Substring(lastIndex, match.Index - lastIndex).Trim();
+                        if (!string.IsNullOrWhiteSpace(gap))
+                            // garde tout le code entre les fonctions balisé
+                            leftoverParts.Add(gap);
+                    }
+                    // Groups["name"] is declared in the regex with <name>
+                    string methodName = match.Groups["name"].Value;
+                    if (!existingBlocksByName.ContainsKey(methodName))
+                        existingBlocksByName[methodName] = match.Value;
 
-                    if (match.Success && line.Contains("private void"))
-                    {
-                        string existingMethodName = match.Groups[1].Value;
-                        alreadyPresent.Add(existingMethodName);
-
-                        if (!activeMethodNames.Contains(existingMethodName) && !nextMethodDeprecated)
-                        {
-                            sb.AppendLine("    // [DEPRECATED] Input absent du UXML");
-                            nextMethodDeprecated = true;
-                        }
-                    }
-                    else if (line.TrimStart().StartsWith("// [DEPRECATED]"))
-                    {
-                        nextMethodDeprecated = true;
-                    }
-                    else if (!string.IsNullOrWhiteSpace(line) && !line.TrimStart().StartsWith("//"))
-                    {
-                        nextMethodDeprecated = false;
-                    }
-                    sb.AppendLine(line.TrimEnd('\r'));
+                    lastIndex = match.Index + match.Length;
+                }
+                //save the function after the last // <methode:end:...>
+                if (lastIndex < normalized.Length)
+                {
+                    string tail = normalized.Substring(lastIndex).Trim();
+                    if (!string.IsNullOrWhiteSpace(tail))
+                        leftoverParts.Add(tail);
                 }
             }
-            // Ajoute les nouvelles méthodes / redéclare ou marque dépracated selon les cas précédent 
-            foreach (var expected in expectedMethods)
+            var sb = new StringBuilder();
+
+            //  Méthodes actives : crée si absente, ou reconstruit avec bloc auto + dev-part conservé
+            foreach (var (methodName, expected) in expectedByMethod)
             {
-                if (alreadyPresent.Contains(expected.MethodName)) continue;
-                if (sb.Length > 0 && !sb.ToString().EndsWith("\n\n")) sb.AppendLine();
-                sb.AppendLine($"    {expected.Signature}");
-                sb.AppendLine("    {");
-                sb.AppendLine("    }");
+                string existingDevCode = string.Empty;
+                // check if the methode is already there
+                if (existingBlocksByName.TryGetValue(methodName, out string existingBlock))
+                {
+                    existingDevCode = ExtractDevPart(existingBlock);
+                }
+                //recreate regardless of the if but add the dev code if it existed 
+                AppendSection(sb, BuildMethodBlock(methodName, expected.Signature, expected.ElementName,expected.isButton, existingDevCode));
+            }
+
+            // Méthodes présentes dans l'existant mais absentes des inputs attendus
+            var deprecatedMethodNames = existingBlocksByName.Keys
+                .Except(expectedByMethod.Keys, StringComparer.Ordinal);
+
+            foreach (string methodName in deprecatedMethodNames)
+            {
+                string existingBlock = existingBlocksByName[methodName];
+                string cleanedBlock = StripLeadingDeprecatedTag(existingBlock);
+                AppendSection(sb, $"    // [DEPRECATED] Input absent du UXML\n{cleanedBlock}");
+            }
+
+            // Reste du contenu non géré (autres fonctions, commentaires, etc.)
+            foreach (var part in leftoverParts)
+            {
+                string cleanedPart = StripLeadingDeprecatedTag(part);
+                if (string.IsNullOrWhiteSpace(cleanedPart))
+                    continue;
+
+                bool wasDeprecated = part.Contains("// [DEPRECATED]");
+                AppendSection(sb, wasDeprecated ? $"    // [DEPRECATED] Input absent du UXML\n{cleanedPart}" : cleanedPart);
             }
             return sb.ToString().TrimEnd('\r', '\n');
+        }
+
+        private string ExtractDevPart(string methodBlock)
+        {
+            if (string.IsNullOrWhiteSpace(methodBlock))
+                return string.Empty;
+
+            Match devMatch = DevPartRegex.Match(methodBlock);
+            if (!devMatch.Success)
+            {
+                Debug.LogWarning("ExtractDevPart called on :" + methodBlock + "no <dev-part:start> founded");
+                return string.Empty;
+            }
+            return devMatch.Groups["dev"].Value.Trim('\r', '\n');
+        }
+
+        private string BuildMethodBlock(string methodName, string signature, string elementName,bool isButton, string existingDevCode)
+        {
+            string trimmedDev = string.IsNullOrWhiteSpace(existingDevCode)
+                ? string.Empty
+                : existingDevCode.TrimEnd('\r', '\n');
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"    // <methode:start:{methodName}>");
+            sb.AppendLine($"    {signature}");
+            sb.AppendLine("    {");
+            if(!isButton){ //(button don't need to update the ui or the back-end evrything is done by the dev)
+                sb.AppendLine("        // <automatique-value-uptade:start>");
+                sb.AppendLine($"        if (_view.{elementName} != null) _view.{elementName}.SetValueWithoutNotify(_data.{elementName});");
+                sb.AppendLine("        // <automatique-value-uptade:end>");
+            }
+            sb.AppendLine("        // <dev-part:start>");
+            if (!string.IsNullOrEmpty(trimmedDev))
+                sb.AppendLine(trimmedDev);
+            sb.AppendLine("        // <dev-part:end>");
+            sb.AppendLine("    }");
+            sb.Append($"    // <methode:end:{methodName}>");
+
+            return sb.ToString();
+        }
+
+        private string StripLeadingDeprecatedTag(string block)
+        {
+            if (string.IsNullOrWhiteSpace(block))
+                return string.Empty;
+
+            return Regex.Replace(block.Trim(), @"^[ \t]*// \[DEPRECATED\][^\r\n]*\r?\n?", string.Empty);
+        }
+
+        private void AppendSection(StringBuilder sb, string content)
+        {
+            if (string.IsNullOrWhiteSpace(content))
+                return;
+
+            if (sb.Length > 0)
+                sb.AppendLine().AppendLine();
+
+            sb.Append(content.TrimEnd('\r', '\n'));
         }
         /*===================================================================================================
                                     build output file function 
@@ -318,24 +430,19 @@ namespace uxmlBidingsGeneratorNs
                 bindInputsSb.AppendLine($"        if ({propName} != null) InputFieldsByName[\"{input.ElementName}\"] = {propName};");
 
                 bool isButton = item.unityType == "Button" || item.unityType == "RepeatButton";
-                //TODO make propre support for button (name of click btn func)
                 if (isButton)
                 {
                     bindInputEventsSb.AppendLine($"        if ({propName} != null)");
                     bindInputEventsSb.AppendLine($"        {{");
                     bindInputEventsSb.AppendLine($"            {propName}.clicked += () =>");
                     bindInputEventsSb.AppendLine($"            {{");
-                    //TODO temporarly cut off to put back for the futur dev using the framework
-                    bindInputEventsSb.AppendLine($"            //    _controller.OnInputChanged(\"{input.ElementName}\", null);");
                     bindInputEventsSb.AppendLine($"                _controller.On{propName}Changed(null);");
                     bindInputEventsSb.AppendLine($"            }};");
                     bindInputEventsSb.AppendLine($"        }}");
-                }
-                else
+                }else
                 {
                     bindInputEventsSb.AppendLine($"        {propName}?.RegisterValueChangedCallback(evt =>");
                     bindInputEventsSb.AppendLine($"        {{");
-                    bindInputEventsSb.AppendLine($"            _controller.OnInputChanged(\"{input.ElementName}\", evt.newValue);");
                     bindInputEventsSb.AppendLine($"            _controller.On{propName}Changed(evt.newValue);");
                     bindInputEventsSb.AppendLine($"        }});");
                 }
@@ -412,24 +519,22 @@ namespace uxmlBidingsGeneratorNs
             if (string.IsNullOrWhiteSpace(className) || string.IsNullOrWhiteSpace(rootDirFullPath))
                 return "";
 
-            string fileName = className + mvcType.ToString().ToLower() + "Generated.cs";
-            string mvcFolder = mvcType.ToString().ToLowerInvariant();
-
-            string[] candidatePaths =
+            string fileName = className + "." + mvcType.ToString() + ".Generated.cs";
+            if (fileNameToPath == null || !fileNameToPath.TryGetValue(fileName, out string filePath) || string.IsNullOrWhiteSpace(filePath))
             {
-            Path.Combine(rootDirFullPath, fileName),
-            Path.Combine(rootDirFullPath, "pageTemplate", "generated", mvcFolder, fileName)
-        };
-
-            string existingPath = candidatePaths.FirstOrDefault(File.Exists);
-            if (string.IsNullOrEmpty(existingPath))
-                return "";
-
-            string content = File.ReadAllText(existingPath, Encoding.UTF8);
+                return string.Empty;
+            }
+            if (!File.Exists(filePath))
+            {
+                return string.Empty;
+            }
+            string content = File.ReadAllText(filePath, Encoding.UTF8);
             return GetCodeBetweenTag(content, "// --- DEV START ---", "// --- DEV END ---");
         }
 
+        //TODO manage section name collilision
         //TODO remove deprecated args 
+        //TODO MAKE id for perf key /name of attribute because currently collision are possible 
         private string BuildController(
         VisualElement rootElementOfCurrentTarget,
         string originalUxmlPath,
@@ -440,8 +545,8 @@ namespace uxmlBidingsGeneratorNs
 
             var fieldNamesSb = new StringBuilder();
             var distinctValueTypes = new HashSet<string>(StringComparer.Ordinal);
-            /*
-            deprecated list of input it has no reason to be in the controller
+            //setValueBranch
+            var setInputsValueBranch = new StringBuilder();
             // attribute of the controller class
             foreach (var item in elements)
             {
@@ -450,43 +555,22 @@ namespace uxmlBidingsGeneratorNs
                 {
                     distinctValueTypes.Add(valueType);
                 }
+                Debug.Log("item.unityType :"+item.unityType);
+                if(item.unityType != "Button") setInputsValueBranch.Append($@"
+                            _view.{item.ElementName}?.SetValueWithoutNotify(_data.{item.ElementName});"
+                            );
                 fieldNamesSb.Append($@"        ""{item.ElementName}"",");
-            }
-            */
-
-            var buffersSb = new StringBuilder();
-            var bufferBranchesSb = new StringBuilder();
-            var clearBuffersSb = new StringBuilder();
-
-            var saveBlocksSb = new StringBuilder();
-            var loadBlocksSb = new StringBuilder();
-
-            foreach (string valType in distinctValueTypes)
-            {
-                string bufferField = UxmlHelpers.GetControllerBufferFieldName(valType);
-                if (bufferField == null) continue;
-                buffersSb.Append($@"    public readonly Dictionary<string, {valType}> {bufferField} = new Dictionary<string, {valType}>(StringComparer.Ordinal);");
-
-                bufferBranchesSb.Append($@"        if (typeof(T) == typeof({valType}) && newValue is {valType} {valType}Val)
-            {{
-                {bufferField}[name] = {valType}Val;
-                return;
-            }}                     ");
-
-                clearBuffersSb.Append($@"        {bufferField}.Clear();");
-                saveBlocksSb.Append(UxmlHelpers.BuildPlayerPrefsSaveBlock(valType, bufferField));
-                loadBlocksSb.Append(UxmlHelpers.BuildPlayerPrefsLoadBlock(valType, bufferField));
             }
 
             string visibilityBlock = UxmlHelpers.BuildVisibilityMethodsBlock();
             //TODO manage overwrite ( it's currently not overwriting precedent chidl instanciation)
+
             //check why is there no template detected
             StringBuilder childInstantiations = new StringBuilder();
             List<TemplateContainer> templateList = new List<TemplateContainer>();
             CollectTemplateContainers(rootElementOfCurrentTarget, templateList);
             foreach (VisualElement element in templateList)
             {
-                string celanSectionName = NamingConventionHelpers.ExtractSectionName(element.name);
                 if (element is TemplateContainer templateContainer)
                 {
                     string sectionName = NamingConventionHelpers.ExtractSectionName(templateContainer.name);
@@ -495,8 +579,11 @@ namespace uxmlBidingsGeneratorNs
                 }
             }
             // TODO may not work because we arn't using path  plz implement dynamic search of a given file to not generate 10K file + gather the dev part already done 
-            string existingDevBlock = GetExistingDevBlock(NamingConventionHelpers.GetChildControllerTypeName(className), MvcType.Controller);
-            string mergedHandlers = MergeDevHandlersAndGeneratedCode("", elements);
+            //TODO ayoooo fix this shit it's confusing asffff 
+            // if it doesn't exist existingDevBlock will == "" ou null
+            string existingDevBlock = GetExistingDevBlock(className, MvcType.Controller);
+            // MergeDevHandlersAndGeneratedCode 
+            string mergedHandlers = MergeDevHandlersAndGeneratedCode(existingDevBlock, elements);
 
             string template = $@"// <auto-generated>
     // Généré depuis : {originalUxmlPath}
@@ -506,24 +593,18 @@ namespace uxmlBidingsGeneratorNs
     using UnityEngine.UIElements;
     using UnityEngine;
 
-    public class {NamingConventionHelpers.GetChildControllerTypeName(className)} :IUISectionController
+    public class {className + MvcType.Controller} :IUISectionController
     {{
-        private {NamingConventionHelpers.GetChildViewTypeName(className)} _view;
+        private {className + MvcType.View} _view;
         /* IsShown doeas not directly means if the element is shown are not because the update of the attribute can be bypasse in certain 
          situation ex: parent hidden the child wil maintain it's internal state but will be hidden regardless*/
         public bool IsShown {{ get; private set; }}
 
-        public {NamingConventionHelpers.GetChildDataTypeName(className)} _data {{ get; private set; }}
+        public {className + MvcType.Data} _data {{ get; private set; }}
 
-        public static readonly HashSet<string> InputFieldNames = new HashSet<string>(StringComparer.Ordinal)
-        {{
-            {fieldNamesSb}    
-        }};
-        // visibility methode need to itarate on them they need to be an array
-        public static readonly Dictionary<string, IUISectionController> _childControllers = new Dictionary<string, IUISectionController>();
-        
-        {buffersSb}
-        
+        private const string PrefsKey = ""{className}_Data"";
+
+        private Dictionary<string, IUISectionController>  _childControllers;
 
         public {NamingConventionHelpers.GetChildControllerTypeName(className)}(VisualElement rootVisualElement)
         {{
@@ -546,28 +627,33 @@ namespace uxmlBidingsGeneratorNs
             {childInstantiations}
             
         }}
-        public void OnInputChanged<T>(string name, T newValue)
+
+
+        public void Load()
         {{
-            if (string.IsNullOrWhiteSpace(name)) return;
-            {bufferBranchesSb}
+            if (!PlayerPrefs.HasKey(PrefsKey))
+            {{
+                _data = new {className + MvcType.Data}();
+                return;
+            }}
+
+            string json = PlayerPrefs.GetString(PrefsKey, string.Empty);
+            _data = string.IsNullOrWhiteSpace(json)
+                ? new {className + MvcType.Data}()
+                : (JsonUtility.FromJson<{className + MvcType.Data}>(json) ?? new {className + MvcType.Data}());
         }}
 
-        public void ClearInputBuffers()
+        public void Save()
         {{
-            {clearBuffersSb}    
+            string json = JsonUtility.ToJson(_data);
+            PlayerPrefs.SetString(PrefsKey, json);
+            PlayerPrefs.Save();
         }}
-    //TODO for now it save evry descendent may neeed to chang that 
-    public void SaveToPlayerPrefs(string keyPrefix = ""{NamingConventionHelpers.GetChildControllerTypeName(className)}"")
+
+        public void UpdateUi(AccessibilityData data)
         {{
-            string prefix = string.IsNullOrWhiteSpace(keyPrefix) ? """" : keyPrefix + ""_"";
-            {saveBlocksSb}        PlayerPrefs.Save();
-        }}
-    
-    //TODO for now it save evry descendent may neeed to chang that 
-    public void LoadFromPlayerPrefs(string keyPrefix = ""{NamingConventionHelpers.GetChildControllerTypeName(className)}"")
-        {{
-            string prefix = string.IsNullOrWhiteSpace(keyPrefix) ? """" : keyPrefix + ""_"";
-            {loadBlocksSb}    
+            if (data == null || _view == null) return;
+            {setInputsValueBranch}
         }}
     // manage visiblity and instansiation of childs 
     /*
@@ -608,66 +694,28 @@ namespace uxmlBidingsGeneratorNs
         List<namedElement> elements)
         {
             var inputElements = elements.ToList();
-            var distinctValueTypes = new HashSet<string>(StringComparer.Ordinal);
+            var fieldsSb = new StringBuilder();
 
             foreach (var item in inputElements)
             {
-                string valueType = string.IsNullOrWhiteSpace(item.valueCSharpType) ? "object" : item.valueCSharpType;
-                if (valueType != "object" && UxmlHelpers.GetDataBufferFieldName(valueType) != null)
-                {
-                    distinctValueTypes.Add(valueType);
-                }
-            }
-
-            var fieldsSb = new StringBuilder();
-            var branchesSb = new StringBuilder();
-            var clearsSb = new StringBuilder();
-
-
-            foreach (string valType in distinctValueTypes)
-            {
-                string bufferField = UxmlHelpers.GetDataBufferFieldName(valType);
-
-                fieldsSb.Append($@"    public readonly Dictionary<string, {valType}> {bufferField} = new Dictionary<string, {valType}>(StringComparer.Ordinal);
-");
-
-                branchesSb.Append($@"        if (typeof(T) == typeof({valType}) && newValue is {valType} {valType}Val)
-        {{
-            {bufferField}[name] = {valType}Val;
-            return;
-        }}
-");
-
-                clearsSb.Append($@"        {bufferField}.Clear();
-");
-
+                fieldsSb.Append($@" public {item.valueCSharpType} {item.ElementName};
+                ");
             }
 
             string template = $@"// <auto-generated>
-// Généré depuis : {originalUxmlPath}
-// </auto-generated>
-using System;
-using System.Collections.Generic;
-using UnityEngine;
+        // Généré depuis : {originalUxmlPath}
+        // </auto-generated>
+        using System;
+        using System.Collections.Generic;
+        using UnityEngine;
 
-public class {className}
-{{
-//it goes slightly faster to have an aray for each type instead of object 
-{fieldsSb}
-    public void OnInputChanged<T>(string name, T newValue)
-    {{
-        if (string.IsNullOrWhiteSpace(name)) return;
-
-{branchesSb}    }}
-
-    public void Clear()
-    {{
-{clearsSb}    }}
-
-
-}}
-";
-
+        //it is a representation of the back end state of the ui actual persisted data are in players pref 
+        [Serializable]
+        public class {className}
+        {{
+        {fieldsSb}
+        }}
+        ";
             return template;
         }
 
