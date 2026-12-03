@@ -563,7 +563,7 @@ namespace uxmlBidingsGeneratorNs
                     string sectionName = NamingConventionHelpers.ExtractSectionName(templateContainer.name);
                     string controllerName = sectionName + MvcType.Controller.ToString();
                     childInstantiation.AppendLine($"{controllerName} = new {controllerName}(nameToRootChildVisualElement[\"{templateContainer.name}\"]));");
-                    childDeclaration.AppendLine($"public {controllerName} {controllerName};");
+                    childDeclaration.AppendLine($"public child{controllerName} {controllerName};");
                     childArray.AppendLine($"_childControllers.Add(\"{templateContainer.name}\", {controllerName});");
                 }
             }
