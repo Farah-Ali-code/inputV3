@@ -46,13 +46,15 @@ namespace uxmlBidingsGeneratorNs
         private string rootDirFullPath;
         private string templateFolderPath;
 
-        private bool isRootUxml;
+        private bool isRootUxml=true;
 
         private bool detailInputInfo = false;
 
         private VisualElement currentRootVisualElement;
 
         private Dictionary<string, string> fileNameToPath = new Dictionary<string, string>();
+
+        string rootUxmlPathFromRootUxml; 
 
         // Dictionnaire associant le nom UXML de l'input à son Type C# concret (ex: "VoiceVolumeSlider" -> typeof(Slider)).
         // Source doc Unity BaseField<T> : https://docs.unity.com/en-us/engine/6000.5/script-reference/unityengine/uielements/basefield1
@@ -75,7 +77,7 @@ namespace uxmlBidingsGeneratorNs
                 TargetedUxmlRelativePath = PathHelpers.GetPathFromRootDirProject(selectedFullPath);
                 rootUxmlFullPath = PathHelpers.GetFullPath(TargetedUxmlRelativePath);
                 rootDirFullPath = Path.GetDirectoryName(rootUxmlFullPath);
-
+                //retrives all *.generated.cs file 
                 fileNameToPath = PathHelpers.GetFileNameToPath(rootDirFullPath);
 
                 templateFolderPath = Path.Combine(rootDirFullPath, "pageTemplate");
@@ -106,32 +108,17 @@ namespace uxmlBidingsGeneratorNs
             ProcessCurrentTarget(currentRootVisualElement);
         }
 
-        private void WriteGeneratedFile(string fileName, string defaultTargetPath, string newContent)
-        {
-            string outputPath = defaultTargetPath;
-
-            if (fileNameToPath != null && fileNameToPath.TryGetValue(fileName, out string existingPath) && !string.IsNullOrWhiteSpace(existingPath))
-            {
-                outputPath = existingPath;
-            }
-
-            string directory = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrWhiteSpace(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            File.WriteAllText(outputPath, newContent, Encoding.UTF8);
-
-            if (fileNameToPath != null)
-            {
-                fileNameToPath[fileName] = outputPath;
-            }
-        }
+        
 
         
         private void ProcessCurrentTarget(VisualElement rootVisualElementOfTarget)
         {
+            if(isRootUxml){
+                rootUxmlPathFromRootUxml += rootVisualElementOfTarget.name;
+            }else{
+                rootUxmlPathFromRootUxml += "_"+rootVisualElementOfTarget.name;
+            }
+            
             // TargetedUxmlRelativePath is constant
             string dirOfCurrentUxml = Path.GetDirectoryName(TargetedUxmlRelativePath);
 
@@ -192,14 +179,14 @@ namespace uxmlBidingsGeneratorNs
             string dataClassCode = BuildDataClass(dirOfCurrentUxml, sectionNameClean + MvcType.Data, namedElements);
 
             // if there is already a file with correct name it fill it instead of creating a new one ,it allows flexibility for ex: the dev don't like how i ordered generated files
-            WriteGeneratedFile(NamingConventionHelpers.ToPascalCase(sectionNameClean) + "." +
-            MvcType.View.ToString() + ".Generated.cs", viewOutputPath, viewCode);
+            fileNameToPath = PathHelpers.WriteGeneratedFile(fileNameToPath,NamingConventionHelpers.ToPascalCase(sectionNameClean) + "." +
+            MvcType.View + ".Generated.cs", viewOutputPath, viewCode);
 
-            WriteGeneratedFile(NamingConventionHelpers.ToPascalCase(sectionNameClean) + "." +
-            MvcType.Controller.ToString() + ".Generated.cs", controllerOutputPath, controllerCode);
+            fileNameToPath = PathHelpers.WriteGeneratedFile(fileNameToPath,NamingConventionHelpers.ToPascalCase(sectionNameClean) + "." +
+            MvcType.Controller + ".Generated.cs", controllerOutputPath, controllerCode);
 
-            WriteGeneratedFile(NamingConventionHelpers.ToPascalCase(sectionNameClean) + "." +
-            MvcType.Data.ToString() + ".Generated.cs", dataOutputPath, dataClassCode);
+            fileNameToPath = PathHelpers.WriteGeneratedFile(fileNameToPath,NamingConventionHelpers.ToPascalCase(sectionNameClean) + "." +
+            MvcType.Data + ".Generated.cs", dataOutputPath, dataClassCode);
 
             isRootUxml = false;
 
@@ -563,10 +550,10 @@ namespace uxmlBidingsGeneratorNs
             }
 
             string visibilityBlock = UxmlHelpers.BuildVisibilityMethodsBlock();
-            //TODO manage overwrite ( it's currently not overwriting precedent chidl instanciation)
 
-            //check why is there no template detected
-            StringBuilder childInstantiations = new StringBuilder();
+            StringBuilder childDeclaration = new StringBuilder();
+            StringBuilder childInstantiation = new StringBuilder();
+            StringBuilder childArray = new StringBuilder();
             List<TemplateContainer> templateList = new List<TemplateContainer>();
             CollectTemplateContainers(rootElementOfCurrentTarget, templateList);
             foreach (VisualElement element in templateList)
@@ -575,7 +562,9 @@ namespace uxmlBidingsGeneratorNs
                 {
                     string sectionName = NamingConventionHelpers.ExtractSectionName(templateContainer.name);
                     string controllerName = sectionName + MvcType.Controller.ToString();
-                    childInstantiations.AppendLine($"_childControllers.Add(\"{templateContainer.name}\", new {controllerName}(nameToRootChildVisualElement[\"{templateContainer.name}\"]));");
+                    childInstantiation.AppendLine($"{controllerName} = new {controllerName}(nameToRootChildVisualElement[\"{templateContainer.name}\"]));");
+                    childDeclaration.AppendLine($"public {controllerName} {controllerName};");
+                    childArray.AppendLine($"_childControllers.Add(\"{templateContainer.name}\", {controllerName});");
                 }
             }
             // TODO may not work because we arn't using path  plz implement dynamic search of a given file to not generate 10K file + gather the dev part already done 
@@ -602,7 +591,7 @@ namespace uxmlBidingsGeneratorNs
 
         public {className + MvcType.Data} _data {{ get; private set; }}
 
-        private const string PrefsKey = ""{className}_Data"";
+        private const string PrefsKey = ""rootUxmlPathFromRootUxml"";
 
         private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
@@ -624,7 +613,10 @@ namespace uxmlBidingsGeneratorNs
                     if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }}
             }}
-            {childInstantiations}
+            // the array is for func that need to itarate throw all controller at all tree lvv  for ex hide() 
+            {childArray}
+            // they are for the dev so they can quicly choose whild
+            {childInstantiation}
             
         }}
 
@@ -633,7 +625,7 @@ namespace uxmlBidingsGeneratorNs
         {{
             if (!PlayerPrefs.HasKey(PrefsKey))
             {{
-                _data = new {className + MvcType.Data}();
+                _data = new {className+MvcType.Data}();
                 return;
             }}
 
@@ -642,7 +634,7 @@ namespace uxmlBidingsGeneratorNs
                 ? new {className + MvcType.Data}()
                 : (JsonUtility.FromJson<{className + MvcType.Data}>(json) ?? new {className + MvcType.Data}());
             // i have to manually update it because the change is caused by the data being different than the default ui state
-            UpdateUi(_data);
+            UpdateUi();
         }}
 
         public void Save()
@@ -652,9 +644,9 @@ namespace uxmlBidingsGeneratorNs
             PlayerPrefs.Save();
         }}
 
-        public void UpdateUi(AccessibilityData data)
+        public void UpdateUi()
         {{
-            if (data == null || _view == null) return;
+            if (_data == null || _view == null) return;
             {setInputsValueBranch}
         }}
     // manage visiblity and instansiation of childs 
@@ -670,9 +662,9 @@ namespace uxmlBidingsGeneratorNs
         // <dev-handlers:end>
     }}
     ";
-
             return template;
         }
+
 
         private static void CollectTemplateContainers(VisualElement current, List<TemplateContainer> results)
         {

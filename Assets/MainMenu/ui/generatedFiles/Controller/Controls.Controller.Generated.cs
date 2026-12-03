@@ -15,7 +15,7 @@
 
         public ControlsData _data { get; private set; }
 
-        private const string PrefsKey = "Controls_Data";
+        private const string PrefsKey = "rootUxmlPathFromRootUxml";
 
         private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
@@ -37,6 +37,7 @@
                     if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }
             }
+            // there are attribute but an array is needed to cycle throw them
             
             
         }
@@ -54,6 +55,8 @@
             _data = string.IsNullOrWhiteSpace(json)
                 ? new ControlsData()
                 : (JsonUtility.FromJson<ControlsData>(json) ?? new ControlsData());
+            // i have to manually update it because the change is caused by the data being different than the default ui state
+            UpdateUi();
         }
 
         public void Save()
@@ -63,9 +66,9 @@
             PlayerPrefs.Save();
         }
 
-        public void UpdateUi(AccessibilityData data)
+        public void UpdateUi()
         {
-            if (data == null || _view == null) return;
+            if (_data == null || _view == null) return;
             
                             _view.MouseSensXSlider?.SetValueWithoutNotify(_data.MouseSensXSlider);
                             _view.MouseSensYSlider?.SetValueWithoutNotify(_data.MouseSensYSlider);
@@ -158,10 +161,7 @@
                 }
             }
         }
-        public void UpdateUi()
-        {
-            
-        }
+
         // <dev-handlers:start>
         // <methode:start:OnMouseSensXSliderChanged>
     public void OnMouseSensXSliderChanged(float value)

@@ -15,7 +15,7 @@
 
         public VideoData _data { get; private set; }
 
-        private const string PrefsKey = "Video_Data";
+        private const string PrefsKey = "rootUxmlPathFromRootUxml";
 
         private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
@@ -37,6 +37,7 @@
                     if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }
             }
+            // there are attribute but an array is needed to cycle throw them
             
             
         }
@@ -54,6 +55,8 @@
             _data = string.IsNullOrWhiteSpace(json)
                 ? new VideoData()
                 : (JsonUtility.FromJson<VideoData>(json) ?? new VideoData());
+            // i have to manually update it because the change is caused by the data being different than the default ui state
+            UpdateUi();
         }
 
         public void Save()
@@ -63,9 +66,9 @@
             PlayerPrefs.Save();
         }
 
-        public void UpdateUi(AccessibilityData data)
+        public void UpdateUi()
         {
-            if (data == null || _view == null) return;
+            if (_data == null || _view == null) return;
             
                             _view.DisplayModeDropdown?.SetValueWithoutNotify(_data.DisplayModeDropdown);
                             _view.ResolutionDropdown?.SetValueWithoutNotify(_data.ResolutionDropdown);
@@ -156,11 +159,6 @@
                     child.Value.ApplyShowStateToAll();
                 }
             }
-        }
-
-        public void UpdateUi()
-        {
-            
         }
 
         // <dev-handlers:start>

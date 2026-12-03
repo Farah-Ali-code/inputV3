@@ -3,9 +3,36 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 using System.Collections.Generic;
+using System.Text;
+
 
 static class PathHelpers
 {
+
+    public static Dictionary<string, string>  WriteGeneratedFile(Dictionary<string, string> fileNameToPath,string fileName, string defaultTargetPath, string newContent)
+        {
+            string outputPath = defaultTargetPath;
+
+            if (fileNameToPath != null && fileNameToPath.TryGetValue(fileName, out string existingPath) && !string.IsNullOrWhiteSpace(existingPath))
+            {
+                outputPath = existingPath;
+            }
+
+            string directory = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrWhiteSpace(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(outputPath, newContent, Encoding.UTF8);
+
+            if (fileNameToPath != null)
+            {
+                fileNameToPath[fileName] = outputPath;
+            }
+            return fileNameToPath;
+        }
+
     public static string GetFullPath(string pathFromRootProjectDir)
     {
         string projectRoot = Directory.GetParent(Application.dataPath).FullName;

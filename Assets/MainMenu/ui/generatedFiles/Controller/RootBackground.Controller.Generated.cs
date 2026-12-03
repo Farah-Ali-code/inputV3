@@ -15,7 +15,7 @@
 
         public RootBackgroundData _data { get; private set; }
 
-        private const string PrefsKey = "RootBackground_Data";
+        private const string PrefsKey = "rootUxmlPathFromRootUxml";
 
         private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
@@ -37,11 +37,12 @@
                     if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }
             }
-            _childControllers.Add("SectionVideo", new VideoController(nameToRootChildVisualElement["SectionVideo"]));
-_childControllers.Add("SectionGraphics", new GraphicsController(nameToRootChildVisualElement["SectionGraphics"]));
-_childControllers.Add("SectionAudio", new AudioController(nameToRootChildVisualElement["SectionAudio"]));
-_childControllers.Add("SectionControls", new ControlsController(nameToRootChildVisualElement["SectionControls"]));
-_childControllers.Add("SectionAccessibility", new AccessibilityController(nameToRootChildVisualElement["SectionAccessibility"]));
+            // there are attribute but an array is needed to cycle throw them
+            _childControllers.Add("SectionVideo", VideoController);
+_childControllers.Add("SectionGraphics", GraphicsController);
+_childControllers.Add("SectionAudio", AudioController);
+_childControllers.Add("SectionControls", ControlsController);
+_childControllers.Add("SectionAccessibility", AccessibilityController);
 
             
         }
@@ -59,6 +60,8 @@ _childControllers.Add("SectionAccessibility", new AccessibilityController(nameTo
             _data = string.IsNullOrWhiteSpace(json)
                 ? new RootBackgroundData()
                 : (JsonUtility.FromJson<RootBackgroundData>(json) ?? new RootBackgroundData());
+            // i have to manually update it because the change is caused by the data being different than the default ui state
+            UpdateUi();
         }
 
         public void Save()
@@ -68,9 +71,9 @@ _childControllers.Add("SectionAccessibility", new AccessibilityController(nameTo
             PlayerPrefs.Save();
         }
 
-        public void UpdateUi(AccessibilityData data)
+        public void UpdateUi()
         {
-            if (data == null || _view == null) return;
+            if (_data == null || _view == null) return;
             
         }
     // manage visiblity and instansiation of childs 
@@ -156,11 +159,6 @@ _childControllers.Add("SectionAccessibility", new AccessibilityController(nameTo
                     child.Value.ApplyShowStateToAll();
                 }
             }
-        }
-
-        public void UpdateUi()
-        {
-            
         }
 
         // <dev-handlers:start>

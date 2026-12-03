@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using uxmlBidingsGeneratorNs;
+using UnityEngine;
 
 public class MergeDevHandlersAndGeneratedCodeTests
 {
@@ -8,17 +9,12 @@ public class MergeDevHandlersAndGeneratedCodeTests
 
     private const string PrefsKey = "Test_RootBackground_Prefs";
 
+
     [SetUp]
     public void SetUp()
     {
         _generator = new UxmlBindingGenerator();
-        PlayerPrefs.DeleteKey(TestPrefsKey);
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        PlayerPrefs.DeleteKey(TestPrefsKey);
+        PlayerPrefs.DeleteKey(PrefsKey);
     }
 
     [Test]
@@ -91,7 +87,7 @@ public class MergeDevHandlersAndGeneratedCodeTests
         Assert.That(result, Does.Contain("// <dev-part:start>"));
     }
 
-    /*
+   /*
     ============================================================================================================
             save and load test ( TODO for now test are agnostic to the perfs key id which can actually cause issue)
     ============================================================================================================
@@ -100,40 +96,102 @@ public class MergeDevHandlersAndGeneratedCodeTests
     [Test]
     public void Load_WhenKeyDoesNotExist_InitializesDefaultData()
     {
-        var controller = CreateControllerWithKey(PrefsKey);
+        var controller = CreateController("AccessibilityController");
+        var dataProp = controller.GetType().GetProperty("_data",
+            System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.Public |
+            System.Reflection.BindingFlags.NonPublic);
+        Assert.IsNotNull(dataProp, "Propriété '_data' introuvable sur 'AccessibilityController'.");
 
-        controller.Load();
+        var loadMethod = controller.GetType().GetMethod("Load", System.Type.EmptyTypes);
+        loadMethod.Invoke(controller, null);
 
-        Assert.IsNotNull(controller.Data);
+        Assert.IsNotNull(dataProp.GetValue(controller));
     }
-
+    
     [Test]
     public void Save_ThenLoad_PersistsSerializableFieldsInPlayerPrefs()
     {
-        var writer = CreateControllerWithKey(PrefsKey);
-        writer.Data.MasterVolume = 0.75f; // adapter selon un champ sérialisable réel
+        var flags = System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.Public |
+                    System.Reflection.BindingFlags.NonPublic;
 
-        writer.Save();
+        var writer = CreateController("AccessibilityController");
+        var dataProp = writer.GetType().GetProperty("_data", flags);
+        Assert.IsNotNull(dataProp, "Propriété '_data' introuvable sur 'AccessibilityController'.");
 
-        Assert.IsTrue(PlayerPrefs.HasKey(PrefsKey));
+        var saveMethod = writer.GetType().GetMethod("Save", System.Type.EmptyTypes);
 
-        var reader = CreateControllerWithKey(PrefsKey);
-        reader.Load();
+        object writerData = dataProp.GetValue(writer);
+        Assert.IsNotNull(writerData);
 
-        Assert.AreEqual(0.75f, reader.Data.MasterVolume, 0.0001f);
+        var field = writerData.GetType().GetField("SubtitlesToggle");
+        field.SetValue(writerData, true);
+
+        saveMethod.Invoke(writer, null);
+
+        Assert.IsTrue(UnityEngine.PlayerPrefs.HasKey(PrefsKey));
+
+        var reader = CreateController("AccessibilityController");
+        var readerDataProp = reader.GetType().GetProperty("_data", flags);
+        var readerLoadMethod = reader.GetType().GetMethod("Load", System.Type.EmptyTypes);
+
+        readerLoadMethod.Invoke(reader, null);
+
+        object readerData = readerDataProp.GetValue(reader);
+        bool loadedValue = (bool)readerData.GetType().GetField("SubtitlesToggle").GetValue(readerData);
+
+        Assert.AreEqual(true, loadedValue);
     }
 
-    [Test]
-    public void UpdateUi_DoesNotThrow_WhenCalled()
-    {
-        var controller = CreateControllerWithKey(PrefsKey);
 
-        Assert.DoesNotThrow(() => controller.UpdateUi());
-    }
-    //TODO find a way to generate the controller and then test without triggregring recomp wich wil stop the test 
-    private YourController CreateControllerWithKey(string key)
+    private System.Reflection.FieldInfo GetMemberField(System.Type type, string fieldName)
     {
-        // Instancie ou passe la clé de test à ton controller généré
-        return new YourController(/* ... */);
+        var flags = System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.Public |
+                    System.Reflection.BindingFlags.NonPublic |
+                    System.Reflection.BindingFlags.DeclaredOnly;
+
+        System.Type current = type;
+        while (current != null)
+        {
+            var field = current.GetField(fieldName, flags);
+            if (field != null)
+                return field;
+
+            current = current.BaseType;
+        }
+
+        var availableFields = string.Join(", ",
+            System.Array.ConvertAll(
+                type.GetFields(System.Reflection.BindingFlags.Instance |
+                               System.Reflection.BindingFlags.Public |
+                               System.Reflection.BindingFlags.NonPublic),
+                f => $"{f.Name} ({f.FieldType.Name})"));
+
+        Assert.Fail($"Champ '{fieldName}' introuvable sur '{type.Name}'. Champs disponibles : {availableFields}");
+        return null;
+    }
+
+    // create the class in memory which does not trigger compilation 
+    private object CreateController(string controllerTypeName)
+    {
+        System.Type controllerType = null;
+        foreach (var asm in System.AppDomain.CurrentDomain.GetAssemblies())
+        {
+            controllerType = asm.GetType(controllerTypeName);
+            if (controllerType != null)
+                break;
+        }
+
+        Assert.IsNotNull(controllerType, $"Type '{controllerTypeName}' introuvable dans les assemblies chargées.");
+        var root = new UnityEngine.UIElements.VisualElement();
+        return System.Activator.CreateInstance(controllerType, root);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        PlayerPrefs.DeleteKey(PrefsKey);
     }
 }
