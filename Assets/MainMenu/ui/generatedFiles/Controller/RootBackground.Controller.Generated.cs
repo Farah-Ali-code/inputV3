@@ -38,11 +38,11 @@
                 }
             }
             // there are attribute but an array is needed to cycle throw them
-            _childControllers.Add("SectionVideo", VideoController
-_childControllers.Add("SectionGraphics", GraphicsController
-_childControllers.Add("SectionAudio", AudioController
-_childControllers.Add("SectionControls", ControlsController
-_childControllers.Add("SectionAccessibility", AccessibilityController
+            _childControllers.Add("SectionVideo", VideoController);
+_childControllers.Add("SectionGraphics", GraphicsController);
+_childControllers.Add("SectionAudio", AudioController);
+_childControllers.Add("SectionControls", ControlsController);
+_childControllers.Add("SectionAccessibility", AccessibilityController);
 
             
         }
