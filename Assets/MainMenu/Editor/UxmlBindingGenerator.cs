@@ -17,8 +17,6 @@ using System.Text.RegularExpressions;
 [assembly: InternalsVisibleTo("Tests")]
 namespace uxmlBidingsGeneratorNs
 {
-
-
     enum MvcType
     {
         Controller,
@@ -26,13 +24,27 @@ namespace uxmlBidingsGeneratorNs
         Data
     }
 
+    public readonly struct namedElement
+        {
+            public readonly string ElementName;
+            public readonly string unityType;
+            public readonly string valueCSharpType;
+
+            public namedElement(string ElementName, string unityType, string valueCSharpType)
+            {
+                this.ElementName = ElementName;
+                this.unityType = unityType;
+                this.valueCSharpType = valueCSharpType;
+            }
+        }
+
     public class UxmlBindingGenerator
     {
         private string TargetedUxmlRelativePath = "";
 
         private string rootUxmlFullPath;
         private string rootDirFullPath;
-        private String templateFolderPath;
+        private string templateFolderPath;
 
         private bool isRootUxml;
 
@@ -117,19 +129,7 @@ namespace uxmlBidingsGeneratorNs
             }
         }
 
-        public readonly struct namedElement
-        {
-            public readonly string ElementName;
-            public readonly string unityType;
-            public readonly string valueCSharpType;
-
-            public namedElement(string ElementName, string unityType, string valueCSharpType)
-            {
-                this.ElementName = ElementName;
-                this.unityType = unityType;
-                this.valueCSharpType = valueCSharpType;
-            }
-        }
+        
         private void ProcessCurrentTarget(VisualElement rootVisualElementOfTarget)
         {
             // TargetedUxmlRelativePath is constant
@@ -245,8 +245,9 @@ namespace uxmlBidingsGeneratorNs
         private static readonly Regex DevPartRegex = new Regex(
             @"// <dev-part:start>\r?\n(?<dev>.*?)[ \t]*// <dev-part:end>",
             RegexOptions.Singleline | RegexOptions.Compiled);
-
-        private string MergeDevHandlersAndGeneratedCode(
+            
+            
+        internal string MergeDevHandlersAndGeneratedCode(
             string existingDevBlock,
             List<namedElement> currentInputElements)
         {
@@ -555,7 +556,6 @@ namespace uxmlBidingsGeneratorNs
                 {
                     distinctValueTypes.Add(valueType);
                 }
-                Debug.Log("item.unityType :"+item.unityType);
                 if(item.unityType != "Button") setInputsValueBranch.Append($@"
                             _view.{item.ElementName}?.SetValueWithoutNotify(_data.{item.ElementName});"
                             );
@@ -604,24 +604,24 @@ namespace uxmlBidingsGeneratorNs
 
         private const string PrefsKey = ""{className}_Data"";
 
-        private Dictionary<string, IUISectionController>  _childControllers;
+        private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
         public {NamingConventionHelpers.GetChildControllerTypeName(className)}(VisualElement rootVisualElement)
         {{
             _view = new {NamingConventionHelpers.GetChildViewTypeName(className)}();
             _view.SetController(this);
             _view.Bind(rootVisualElement);
-            initAndCreateChildren();
+            initAndCreateChildren(rootVisualElement);
             _data = new {NamingConventionHelpers.GetChildDataTypeName(className)}();
         }}
 
-        public void initAndCreateChildren(){{
+        public void initAndCreateChildren(VisualElement rootElement){{
          Dictionary<string,VisualElement> nameToRootChildVisualElement =new System.Collections.Generic.Dictionary<string, VisualElement>();
             foreach (VisualElement element in _view.root.Query<TemplateContainer>().ToList())
             {{ 
                 if (element is TemplateContainer templateContainer)
                 {{
-                    nameToRootChildVisualElement[element.name] = element;
+                    if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }}
             }}
             {childInstantiations}
@@ -641,6 +641,8 @@ namespace uxmlBidingsGeneratorNs
             _data = string.IsNullOrWhiteSpace(json)
                 ? new {className + MvcType.Data}()
                 : (JsonUtility.FromJson<{className + MvcType.Data}>(json) ?? new {className + MvcType.Data}());
+            // i have to manually update it because the change is caused by the data being different than the default ui state
+            UpdateUi(_data);
         }}
 
         public void Save()

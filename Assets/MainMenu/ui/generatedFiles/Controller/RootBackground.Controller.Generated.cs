@@ -17,24 +17,24 @@
 
         private const string PrefsKey = "RootBackground_Data";
 
-        private Dictionary<string, IUISectionController>  _childControllers;
+        private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
         public RootBackgroundController(VisualElement rootVisualElement)
         {
             _view = new RootBackgroundView();
             _view.SetController(this);
             _view.Bind(rootVisualElement);
-            initAndCreateChildren();
+            initAndCreateChildren(rootVisualElement);
             _data = new RootBackgroundData();
         }
 
-        public void initAndCreateChildren(){
+        public void initAndCreateChildren(VisualElement rootElement){
          Dictionary<string,VisualElement> nameToRootChildVisualElement =new System.Collections.Generic.Dictionary<string, VisualElement>();
             foreach (VisualElement element in _view.root.Query<TemplateContainer>().ToList())
             { 
                 if (element is TemplateContainer templateContainer)
                 {
-                    nameToRootChildVisualElement[element.name] = element;
+                    if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }
             }
             _childControllers.Add("SectionVideo", new VideoController(nameToRootChildVisualElement["SectionVideo"]));
@@ -156,6 +156,11 @@ _childControllers.Add("SectionAccessibility", new AccessibilityController(nameTo
                     child.Value.ApplyShowStateToAll();
                 }
             }
+        }
+
+        public void UpdateUi()
+        {
+            
         }
 
         // <dev-handlers:start>

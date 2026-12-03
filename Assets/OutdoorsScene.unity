@@ -373,7 +373,6 @@ GameObject:
   - component: {fileID: 188303289}
   - component: {fileID: 188303288}
   - component: {fileID: 188303293}
-  - component: {fileID: 188303294}
   m_Layer: 0
   m_Name: player
   m_TagString: Player
@@ -408,18 +407,18 @@ MonoBehaviour:
   m_ActionEvents:
   - m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1908203217}
-        m_TargetAssemblyTypeName: Test, Assembly-CSharp
-        m_MethodName: Jump
+      - m_Target: {fileID: 1930406504}
+        m_TargetAssemblyTypeName: uiLauncher, NewAssembly
+        m_MethodName: OnToggleMenu
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: public void Jump(CallbackContext context)
+          m_StringArgument: 
           m_BoolArgument: 0
-        m_CallState: 1
+        m_CallState: 2
     m_ActionId: 334ea0a6-908b-4ed0-8e5f-d70fc447f0bb
     m_ActionName: 'moove/jump[/Keyboard/space]'
   - m_PersistentCalls:
@@ -428,7 +427,7 @@ MonoBehaviour:
     m_ActionName: 'drive/activateNitro[/Keyboard/shift]'
   - m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1930406505}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: MenuUIControllerScript, Assembly-CSharp
         m_MethodName: OnToggleMenu
         m_Mode: 0
@@ -443,19 +442,7 @@ MonoBehaviour:
     m_ActionId: 04f3d382-c4bc-4489-a322-3f213cfedeec
     m_ActionName: 'menu/openOrCloseMenu[/Keyboard/escape]'
   - m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 1930406505}
-        m_TargetAssemblyTypeName: uiLauncher, Assembly-CSharp
-        m_MethodName: OnToggleMenu
-        m_Mode: 0
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
     m_ActionId: 484f13c1-e954-422b-935f-f7ba050da298
     m_ActionName: 'moove/ToggleMenu[/Keyboard/j]'
   m_NeverAutoSwitchControlSchemes: 0
@@ -568,18 +555,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7968422640bdbc45bacd2180b06b7fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test
---- !u!114 &188303294
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 188303287}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 875bb3b1c1e7096489f9abab6bcb828d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MenuUIControllerScript
 --- !u!1 &432432459
 GameObject:
   m_ObjectHideFlags: 0
@@ -888,7 +863,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1837557118}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3b9d101b86345894f8f2e057065fad25, type: 3}
   m_Name: 
@@ -1043,7 +1018,6 @@ GameObject:
   - component: {fileID: 1930406502}
   - component: {fileID: 1930406501}
   - component: {fileID: 1930406504}
-  - component: {fileID: 1930406505}
   m_Layer: 0
   m_Name: MenuController
   m_TagString: Untagged
@@ -1063,7 +1037,7 @@ MonoBehaviour:
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
-  m_PanelSettings: {fileID: 11400000, guid: 21689565a6b4a574f97ff0c14cebce7d, type: 2}
+  m_PanelSettings: {fileID: 11400000, guid: 035c2a6c8f374fb4581b5442c4268117, type: 2}
   m_ParentUI: {fileID: 0}
   sourceAsset: {fileID: 9197481963319205126, guid: 567267fdf5019364499baad5b81166db, type: 3}
   m_SortingOrder: 0
@@ -1108,23 +1082,11 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1930406500}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b8d863a329516044a4972946bbc9fc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: '::'
---- !u!114 &1930406505
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1930406500}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 875bb3b1c1e7096489f9abab6bcb828d, type: 3}
+  m_Script: {fileID: 11500000, guid: f75e057aeda8bd44d91183a7a0596e10, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MenuUIControllerScript
+  m_EditorClassIdentifier: Assembly-CSharp::uiLauncher
 --- !u!1 &2013410473
 GameObject:
   m_ObjectHideFlags: 1

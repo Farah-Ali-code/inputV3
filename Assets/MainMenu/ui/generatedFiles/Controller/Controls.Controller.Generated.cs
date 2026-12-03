@@ -17,24 +17,24 @@
 
         private const string PrefsKey = "Controls_Data";
 
-        private Dictionary<string, IUISectionController>  _childControllers;
+        private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
         public ControlsController(VisualElement rootVisualElement)
         {
             _view = new ControlsView();
             _view.SetController(this);
             _view.Bind(rootVisualElement);
-            initAndCreateChildren();
+            initAndCreateChildren(rootVisualElement);
             _data = new ControlsData();
         }
 
-        public void initAndCreateChildren(){
+        public void initAndCreateChildren(VisualElement rootElement){
          Dictionary<string,VisualElement> nameToRootChildVisualElement =new System.Collections.Generic.Dictionary<string, VisualElement>();
             foreach (VisualElement element in _view.root.Query<TemplateContainer>().ToList())
             { 
                 if (element is TemplateContainer templateContainer)
                 {
-                    nameToRootChildVisualElement[element.name] = element;
+                    if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }
             }
             
@@ -158,7 +158,10 @@
                 }
             }
         }
-
+        public void UpdateUi()
+        {
+            
+        }
         // <dev-handlers:start>
         // <methode:start:OnMouseSensXSliderChanged>
     public void OnMouseSensXSliderChanged(float value)

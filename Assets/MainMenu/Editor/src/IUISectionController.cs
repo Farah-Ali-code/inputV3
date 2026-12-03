@@ -40,5 +40,10 @@ public interface IUISectionController
     /// </summary>
     void ApplyShowStateToAll();
 
+    //TODO ADD load and save func and applydatatoview (load/applydatatoview will be hard coded anns save will persist the whole dataClass)
+    void Save();
 
+    void Load();
+
+    void UpdateUi();
 }

@@ -17,24 +17,24 @@
 
         private const string PrefsKey = "Graphics_Data";
 
-        private Dictionary<string, IUISectionController>  _childControllers;
+        private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
         public GraphicsController(VisualElement rootVisualElement)
         {
             _view = new GraphicsView();
             _view.SetController(this);
             _view.Bind(rootVisualElement);
-            initAndCreateChildren();
+            initAndCreateChildren(rootVisualElement);
             _data = new GraphicsData();
         }
 
-        public void initAndCreateChildren(){
+        public void initAndCreateChildren(VisualElement rootElement){
          Dictionary<string,VisualElement> nameToRootChildVisualElement =new System.Collections.Generic.Dictionary<string, VisualElement>();
             foreach (VisualElement element in _view.root.Query<TemplateContainer>().ToList())
             { 
                 if (element is TemplateContainer templateContainer)
                 {
-                    nameToRootChildVisualElement[element.name] = element;
+                    if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }
             }
             
@@ -155,6 +155,11 @@
                     child.Value.ApplyShowStateToAll();
                 }
             }
+        }
+
+        public void UpdateUi()
+        {
+            
         }
 
         // <dev-handlers:start>

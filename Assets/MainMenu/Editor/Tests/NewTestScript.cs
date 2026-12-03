@@ -1,113 +1,139 @@
-using System;
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using uxmlBidingsGeneratorNs;
 
-    //TODO the merged have changes update ts 
-    public class MergeDevHandlersAndGeneratedCodeTests{
-        private object _targetGeneratorInstance;
-        private MethodInfo _mergeMethod;
+public class MergeDevHandlersAndGeneratedCodeTests
+{
+    private UxmlBindingGenerator _generator;
 
-        [SetUp]
-        public void SetUp()
-        {
-            // Arrange commun : remplace "YourGeneratorClass" par le nom réel de ta classe Editor
-            _targetGeneratorInstance = new UxmlBindingGenerator();
-            _mergeMethod = typeof(UxmlBindingGenerator).GetMethod(
-                "MergeDevHandlersAndGeneratedCode",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            );
-            Assert.IsNotNull(_mergeMethod, "La méthode privée MergeDevHandlersAndGeneratedCode est introuvable.");
-        }
+    private const string PrefsKey = "Test_RootBackground_Prefs";
 
-        private string InvokeMerge(
-            string existingDevBlock,
-            IEnumerable<(string ElementName, string unityType, string CSharpValueType)> currentInputElements)
-        {
-            return (string)_mergeMethod.Invoke(
-                _targetGeneratorInstance,
-                new object[] { existingDevBlock, currentInputElements }
-            );
-        }
-
-        // Cas 1 : nomMethode V + inputField X -> la méthode existe déjà mais l'input est absent -> ajout de // [DEPRECATED]
-        [Test]
-        public void Cas1_MethodePresente_InputAbsent_AjouteCommentaireDeprecated()
-        {
-            // Cas 1 (nomMethode V + inputField X) : OnHealthChanged est déjà présent dans le bloc dev,
-            // mais "Health" ne figure plus dans currentInputElements. La méthode doit être marquée // [DEPRECATED].
-            // Arrange
-            string existingDevBlock =
-                "    private void OnHealthChanged(float value)\n" +
-                "    {\n" +
-                "        // Code personnalisé du dev à conserver\n" +
-                "    }";
-            var currentInputs = Array.Empty<(string ElementName, string unityType, string CSharpValueType)>();
-
-            // Act
-            string result = InvokeMerge(existingDevBlock, currentInputs);
-
-            // Assert
-            StringAssert.Contains("// [DEPRECATED] Input absent du UXML", result);
-            StringAssert.Contains("private void OnHealthChanged(float value)", result);
-            StringAssert.Contains("// Code personnalisé du dev à conserver", result);
-        }
-
-
-
-        // Cas 3 : nomMethode X + inputField V -> méthode absente mais input présent -> crée la fonction vide
-        [Test]
-        public void Cas3_MethodeAbsente_InputPresent_CreeNouvelleFonction()
-        {
-            // Cas 3 (nomMethode X + inputField V) : "Volume" est présent dans currentInputElements,
-            // mais OnVolumeChanged est absent du bloc existant. La méthode doit être générée.
-            // Arrange
-            string existingDevBlock = string.Empty;
-            var currentInputs = new List<(string ElementName, string unityType, string CSharpValueType)>
-            {
-                ("Volume", "Slider", "float")
-            };
-
-            // Act
-            string result = InvokeMerge(existingDevBlock, currentInputs);
-
-            // Assert
-            StringAssert.Contains("public void OnVolumeChanged(float value)", result);
-            StringAssert.Contains("{\n    }", result.Replace("\r\n", "\n"));
-        }
-
-        // Cas 4 : nomMethode V + inputField V -> méthode présente et input présent -> conserve l'existant sans dupliquer
-        [Test]
-        public void Cas4_MethodePresente_InputPresent_ConserveCodeDevSansDupliquer()
-        {
-            // Cas 4 (nomMethode V + inputField V) : OnScoreChanged existe déjà et "Score" est toujours présent
-            // dans currentInputElements. Le code écrit par le dev doit être préservé sans doublon.
-            // Arrange
-            string existingDevBlock =
-                "    private void OnScoreChanged(int value)\n" +
-                "    {\n" +
-                "        UpdateScoreHud(value);\n" +
-                "    }";
-            var currentInputs = new List<(string ElementName, string unityType, string CSharpValueType)>
-            {
-                ("Score", "IntegerField", "int")
-            };
-
-            // Act
-            string result = InvokeMerge(existingDevBlock, currentInputs);
-
-            // Assert
-            StringAssert.Contains("UpdateScoreHud(value);", result);
-            StringAssert.DoesNotContain("// [DEPRECATED]", result);
-
-            // Vérifie qu'une seule occurrence de "OnScoreChanged" apparaît dans le résultat
-            int firstIndex = result.IndexOf("OnScoreChanged", StringComparison.Ordinal);
-            int lastIndex = result.LastIndexOf("OnScoreChanged", StringComparison.Ordinal);
-            Assert.GreaterOrEqual(firstIndex, 0);
-            Assert.AreEqual(firstIndex, lastIndex, "La méthode OnScoreChanged ne doit pas être dupliquée.");
-        }
+    [SetUp]
+    public void SetUp()
+    {
+        _generator = new UxmlBindingGenerator();
+        PlayerPrefs.DeleteKey(TestPrefsKey);
     }
 
+    [TearDown]
+    public void TearDown()
+    {
+        PlayerPrefs.DeleteKey(TestPrefsKey);
+    }
 
+    [Test]
+    public void Merge_PreservesDevPart_AndRegeneratesAutoBlock()
+    {
+        string existingDevBlock =
+            "    // <methode:start:OnHealthChanged>\n" +
+            "    public void OnHealthChanged(float value)\n" +
+            "    {\n" +
+            "        // <automatique-value-uptade:start>\n" +
+            "        if (_view.OldHealthName != null) _view.OldHealthName.SetValueWithoutNotify(_data.OldHealthName);\n" +
+            "        // <automatique-value-uptade:end>\n" +
+            "        // <dev-part:start>\n" +
+            "        ApplyHealthBar(value);\n" +
+            "        // <dev-part:end>\n" +
+            "    }\n" +
+            "    // <methode:end:OnHealthChanged>";
 
+        var inputs = new List<namedElement>
+        {
+            new namedElement("Health", "Slider", "float")
+        };
+
+        string result = _generator.MergeDevHandlersAndGeneratedCode(existingDevBlock, inputs);
+
+        Assert.That(result, Does.Contain("// <methode:start:OnHealthChanged>"));
+        Assert.That(result, Does.Contain("_view.Health.SetValueWithoutNotify(_data.Health);"));
+        Assert.That(result, Does.Contain("ApplyHealthBar(value);"));
+        Assert.That(result, Does.Contain("// <dev-part:end>"));
+        Assert.That(result, Does.Not.Contain("OldHealthName"));
+    }
+
+    [Test]
+    public void Merge_MarksRemovedInputMethodAsDeprecated_AndKeepsLeftoverCode()
+    {
+        string existingDevBlock =
+            "    // <methode:start:OnRemovedSliderChanged>\n" +
+            "    public void OnRemovedSliderChanged(float value)\n" +
+            "    {\n" +
+            "        // <dev-part:start>\n" +
+            "        // <dev-part:end>\n" +
+            "    }\n" +
+            "    // <methode:end:OnRemovedSliderChanged>\n\n" +
+            "    private void CustomHelperMethod()\n" +
+            "    {\n" +
+            "        // helper manuel hors balise\n" +
+            "    }";
+
+        var inputs = new List<namedElement>();
+
+        string result = _generator.MergeDevHandlersAndGeneratedCode(existingDevBlock, inputs);
+
+        Assert.That(result, Does.Contain("// [DEPRECATED] Input absent du UXML"));
+        Assert.That(result, Does.Contain("// <methode:start:OnRemovedSliderChanged>"));
+        Assert.That(result, Does.Contain("CustomHelperMethod()"));
+    }
+
+    [Test]
+    public void Merge_ButtonInput_OmitsAutomaticValueUpdateBlock()
+    {
+        var inputs = new List<namedElement>
+        {
+            new namedElement("ApplyButton", "Button", "bool")
+        };
+
+        string result = _generator.MergeDevHandlersAndGeneratedCode(string.Empty, inputs);
+
+        Assert.That(result, Does.Contain("// <methode:start:OnApplyButtonChanged>"));
+        Assert.That(result, Does.Not.Contain("// <automatique-value-uptade:start>"));
+        Assert.That(result, Does.Contain("// <dev-part:start>"));
+    }
+
+    /*
+    ============================================================================================================
+            save and load test ( TODO for now test are agnostic to the perfs key id which can actually cause issue)
+    ============================================================================================================
+    */
+
+    [Test]
+    public void Load_WhenKeyDoesNotExist_InitializesDefaultData()
+    {
+        var controller = CreateControllerWithKey(PrefsKey);
+
+        controller.Load();
+
+        Assert.IsNotNull(controller.Data);
+    }
+
+    [Test]
+    public void Save_ThenLoad_PersistsSerializableFieldsInPlayerPrefs()
+    {
+        var writer = CreateControllerWithKey(PrefsKey);
+        writer.Data.MasterVolume = 0.75f; // adapter selon un champ sérialisable réel
+
+        writer.Save();
+
+        Assert.IsTrue(PlayerPrefs.HasKey(PrefsKey));
+
+        var reader = CreateControllerWithKey(PrefsKey);
+        reader.Load();
+
+        Assert.AreEqual(0.75f, reader.Data.MasterVolume, 0.0001f);
+    }
+
+    [Test]
+    public void UpdateUi_DoesNotThrow_WhenCalled()
+    {
+        var controller = CreateControllerWithKey(PrefsKey);
+
+        Assert.DoesNotThrow(() => controller.UpdateUi());
+    }
+    //TODO find a way to generate the controller and then test without triggregring recomp wich wil stop the test 
+    private YourController CreateControllerWithKey(string key)
+    {
+        // Instancie ou passe la clé de test à ton controller généré
+        return new YourController(/* ... */);
+    }
+}
