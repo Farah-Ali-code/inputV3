@@ -30,7 +30,7 @@
                 public void OnToggleMenu(InputAction.CallbackContext context){
                     // On ne réagit qu'à la phase "Performed" pour éviter les doublons (Started/Canceled)
                     if (!context.performed) return;
-                    Debug.Log("toggleMenu");
+                    Debug.Log("toggleMenu called , isMenuOpen :"+isMenuOpen);
 
                     if(isMenuOpen){
                         rootControllerClass.Show();

@@ -105,6 +105,14 @@ namespace uxmlBidingsGeneratorNs
             string uiLauncherOutputPath = Path.Combine(rootDirFullPath, "uiLauncher.cs");
 
             File.WriteAllText(uiLauncherOutputPath, uiLauncherCode, Encoding.UTF8);
+            //copy IUISectionController
+            string sourceFilePath = Path.Combine(PathHelpers.GetScriptDirectory(), "src", "IUISectionController.cs");
+            string destFilePath = Path.Combine(rootDirFullPath, "IUISectionController.cs");
+            if (File.Exists(sourceFilePath) && !File.Exists(destFilePath))
+            {
+                Directory.CreateDirectory(rootDirFullPath);
+                File.Copy(sourceFilePath, destFilePath);
+            }
             ProcessCurrentTarget(currentRootVisualElement);
         }
 
@@ -521,7 +529,6 @@ namespace uxmlBidingsGeneratorNs
         }
 
         //TODO manage section name collilision
-        //TODO remove deprecated args 
         //TODO MAKE id for perf key /name of attribute because currently collision are possible 
         private string BuildController(
         VisualElement rootElementOfCurrentTarget,
@@ -549,11 +556,14 @@ namespace uxmlBidingsGeneratorNs
                 fieldNamesSb.Append($@"        ""{item.ElementName}"",");
             }
 
+           
             string visibilityBlock = UxmlHelpers.BuildVisibilityMethodsBlock();
-
+            Debug.Log("visibilityBlock:"+visibilityBlock );
+             /*
             StringBuilder childDeclaration = new StringBuilder();
             StringBuilder childInstantiation = new StringBuilder();
             StringBuilder childArray = new StringBuilder();
+            
             List<TemplateContainer> templateList = new List<TemplateContainer>();
             CollectTemplateContainers(rootElementOfCurrentTarget, templateList);
             foreach (VisualElement element in templateList)
@@ -562,13 +572,13 @@ namespace uxmlBidingsGeneratorNs
                 {
                     string sectionName = NamingConventionHelpers.ExtractSectionName(templateContainer.name);
                     string controllerName = sectionName + MvcType.Controller.ToString();
-                    childInstantiation.AppendLine($"{controllerName} = new {controllerName}(nameToRootChildVisualElement[\"{templateContainer.name}\"]));");
-                    childDeclaration.AppendLine($"public child{controllerName} {controllerName};");
-                    childArray.AppendLine($"_childControllers.Add(\"{templateContainer.name}\", {controllerName});");
+                    childDeclaration.AppendLine($"public {controllerName} child{controllerName};");
+                    childInstantiation.AppendLine($"child{controllerName}  = new {controllerName}(nameToRootChildVisualElement[\"{templateContainer.name}\"]);");
+                    childArray.AppendLine($"_childControllers.Add(\"{templateContainer.name}\", child{controllerName});");
                 }
             }
-            // TODO may not work because we arn't using path  plz implement dynamic search of a given file to not generate 10K file + gather the dev part already done 
-            //TODO ayoooo fix this shit it's confusing asffff 
+            */
+
             // if it doesn't exist existingDevBlock will == "" ou null
             string existingDevBlock = GetExistingDevBlock(className, MvcType.Controller);
             // MergeDevHandlersAndGeneratedCode 
@@ -595,6 +605,7 @@ namespace uxmlBidingsGeneratorNs
 
         private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
+
         public {NamingConventionHelpers.GetChildControllerTypeName(className)}(VisualElement rootVisualElement)
         {{
             _view = new {NamingConventionHelpers.GetChildViewTypeName(className)}();
@@ -613,11 +624,6 @@ namespace uxmlBidingsGeneratorNs
                     if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }}
             }}
-            // the array is for func that need to itarate throw all controller at all tree lvv  for ex hide() 
-            {childArray}
-            // they are for the dev so they can quicly choose whild
-            {childInstantiation}
-            
         }}
 
 
@@ -650,11 +656,6 @@ namespace uxmlBidingsGeneratorNs
             {setInputsValueBranch}
         }}
     // manage visiblity and instansiation of childs 
-    /*
-    ============================================================================================================================================
-                                                visibility and child visibility section 
-    ============================================================================================================================================
-    */
     {visibilityBlock}
 
         // <dev-handlers:start>
@@ -747,7 +748,7 @@ namespace uxmlBidingsGeneratorNs
                 public void OnToggleMenu(InputAction.CallbackContext context){{
                     // On ne réagit qu'à la phase ""Performed"" pour éviter les doublons (Started/Canceled)
                     if (!context.performed) return;
-                    Debug.Log(""toggleMenu"");
+                    Debug.Log(""toggleMenu called , isMenuOpen :""+isMenuOpen);
 
                     if(isMenuOpen){{
                         rootControllerClass.Show();

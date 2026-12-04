@@ -19,6 +19,7 @@
 
         private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
+
         public RootBackgroundController(VisualElement rootVisualElement)
         {
             _view = new RootBackgroundView();
@@ -37,14 +38,6 @@
                     if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }
             }
-            // there are attribute but an array is needed to cycle throw them
-            _childControllers.Add("SectionVideo", VideoController);
-_childControllers.Add("SectionGraphics", GraphicsController);
-_childControllers.Add("SectionAudio", AudioController);
-_childControllers.Add("SectionControls", ControlsController);
-_childControllers.Add("SectionAccessibility", AccessibilityController);
-
-            
         }
 
 
@@ -77,89 +70,19 @@ _childControllers.Add("SectionAccessibility", AccessibilityController);
             
         }
     // manage visiblity and instansiation of childs 
-    /*
-    ============================================================================================================================================
-                                                visibility and child visibility section 
-    ============================================================================================================================================
-    */
       
         
         public void Show()
-        {
-            IsShown = true;
-            ApplyShowStateToAll();
-        }
+    {
+        if (_view.root != null)
+            _view.root.style.display = DisplayStyle.Flex;
+    }
 
-        // hide itself and child modifying their internal state 
-        public void  HideAll(){
-            IsShown = false;
-            foreach (KeyValuePair<string, IUISectionController> child in _childControllers)
-            {
-                child.Value.HideAll();
-            }
-        }
-
-        // hide itself and childs without modifying their internal visibility state
-        public void Hide()
-        {
-            if (_view?.root != null)
-            {
-                _view.root.style.display = DisplayStyle.None;
-            }
-
-            if (_childControllers != null)
-            {
-                foreach (KeyValuePair<string, IUISectionController> child in _childControllers)
-                {
-                    child.Value.HideAll();
-                }
-            }
-        }
-        // make itself and evry child visible regardless of their visibility internal state 
-        public void ShowAll()
-        {
-            if (_view?.root != null)
-            {
-                _view.root.style.display = DisplayStyle.Flex;
-            }
-
-            if (_childControllers != null)
-            {
-                foreach (KeyValuePair<string, IUISectionController> child in _childControllers)
-                {
-                    child.Value.ShowAll();
-                }
-            }
-        }
-
-        public void ShowOneChild(IUISectionController child)
-        {
-            if (_childControllers != null)
-            {
-                foreach (KeyValuePair<string, IUISectionController> childd in _childControllers)
-                {
-                    childd.Value.Hide();
-                }
-                child.Show();
-            }
-        }
-
-        // reset visibility of itself and all child to their internal state ( invers of hide all)
-        public void ApplyShowStateToAll()
-        {
-            if (_view?.root != null)
-            {
-                _view.root.style.display = IsShown ? DisplayStyle.Flex : DisplayStyle.None;
-            }
-
-            if (_childControllers != null)
-            {
-                foreach (KeyValuePair<string, IUISectionController> child in _childControllers)
-                {
-                    child.Value.ApplyShowStateToAll();
-                }
-            }
-        }
+    public void Hide()
+    {
+        if (_view.root != null)
+            _view.root.style.display = DisplayStyle.None;
+    }
 
         // <dev-handlers:start>
         // <methode:start:OnTabVideoChanged>

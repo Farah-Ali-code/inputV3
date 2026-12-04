@@ -219,86 +219,21 @@ public static string BuildPlayerPrefsLoadBlock(string valType, string bufferFiel
    
  
     // TODO : add comment ( it generate all func regarding uxml file/template visibility by controlling the display prop of the root visual element )  
-    public static string BuildVisibilityMethodsBlock(string childArrayFieldName = "_childControllers")
+    public static string BuildVisibilityMethodsBlock()
     {
         return $@"  
         
         public void Show()
-        {{
-            IsShown = true;
-            ApplyShowStateToAll();
-        }}
+    {{
+        if (_view.root != null)
+            _view.root.style.display = DisplayStyle.Flex;
+    }}
 
-        // hide itself and child modifying their internal state 
-        public void  HideAll(){{
-            IsShown = false;
-            foreach (KeyValuePair<string, IUISectionController> child in {childArrayFieldName})
-            {{
-                child.Value.HideAll();
-            }}
-        }}
-
-        // hide itself and childs without modifying their internal visibility state
-        public void Hide()
-        {{
-            if (_view?.root != null)
-            {{
-                _view.root.style.display = DisplayStyle.None;
-            }}
-
-            if ({childArrayFieldName} != null)
-            {{
-                foreach (KeyValuePair<string, IUISectionController> child in {childArrayFieldName})
-                {{
-                    child.Value.HideAll();
-                }}
-            }}
-        }}
-        // make itself and evry child visible regardless of their visibility internal state 
-        public void ShowAll()
-        {{
-            if (_view?.root != null)
-            {{
-                _view.root.style.display = DisplayStyle.Flex;
-            }}
-
-            if ({childArrayFieldName} != null)
-            {{
-                foreach (KeyValuePair<string, IUISectionController> child in {childArrayFieldName})
-                {{
-                    child.Value.ShowAll();
-                }}
-            }}
-        }}
-
-        public void ShowOneChild(IUISectionController child)
-        {{
-            if ({childArrayFieldName} != null)
-            {{
-                foreach (KeyValuePair<string, IUISectionController> childd in {childArrayFieldName})
-                {{
-                    childd.Value.Hide();
-                }}
-                child.Show();
-            }}
-        }}
-
-        // reset visibility of itself and all child to their internal state ( invers of hide all)
-        public void ApplyShowStateToAll()
-        {{
-            if (_view?.root != null)
-            {{
-                _view.root.style.display = IsShown ? DisplayStyle.Flex : DisplayStyle.None;
-            }}
-
-            if ({childArrayFieldName} != null)
-            {{
-                foreach (KeyValuePair<string, IUISectionController> child in {childArrayFieldName})
-                {{
-                    child.Value.ApplyShowStateToAll();
-                }}
-            }}
-        }}";
+    public void Hide()
+    {{
+        if (_view.root != null)
+            _view.root.style.display = DisplayStyle.None;
+    }}";
     }
 
     public static string GetControllerBufferFieldName(string csharpValueType) => csharpValueType switch

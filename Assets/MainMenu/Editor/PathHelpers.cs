@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using System.Collections.Generic;
 using System.Text;
+using System.Runtime.CompilerServices;
 
 
 static class PathHelpers
@@ -57,6 +58,13 @@ static class PathHelpers
             return null;
         }
         return GetFullPath(relativePath);
+    }
+
+    public static string GetScriptDirectory([CallerFilePath] string filePath = "")
+    {
+        return string.IsNullOrEmpty(filePath)
+            ? string.Empty
+            : Path.GetDirectoryName(filePath);
     }
 
 
