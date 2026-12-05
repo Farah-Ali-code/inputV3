@@ -233,7 +233,19 @@ public static string BuildPlayerPrefsLoadBlock(string valType, string bufferFiel
     {{
         if (_view.root != null)
             _view.root.style.display = DisplayStyle.None;
-    }}";
+    }}
+    
+    // meant to be use is you want only one child active
+     public void HideAllChildren()
+    {{
+        foreach(var child in _childControllers)
+        {{
+            child.Value.Hide();
+        }}
+    }}
+    
+    
+    ";
     }
 
     public static string GetControllerBufferFieldName(string csharpValueType) => csharpValueType switch

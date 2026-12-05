@@ -52,6 +52,8 @@ namespace uxmlBidingsGeneratorNs
 
         private VisualElement currentRootVisualElement;
 
+        private VisualElement rootVisualElement;
+
         private Dictionary<string, string> fileNameToPath = new Dictionary<string, string>();
 
         string rootUxmlPathFromRootUxml; 
@@ -99,6 +101,7 @@ namespace uxmlBidingsGeneratorNs
             {
                 TemplateContainer instanceRoot = asset.Instantiate();
                 currentRootVisualElement = instanceRoot.childCount > 0 ? instanceRoot[0] : instanceRoot;
+                rootVisualElement = currentRootVisualElement;
             }
             string sectionNameClean = NamingConventionHelpers.ExtractSectionName(currentRootVisualElement.name);
             string uiLauncherCode = BuilduiLauncher(sectionNameClean);
@@ -165,13 +168,13 @@ namespace uxmlBidingsGeneratorNs
             string sectionNameClean = NamingConventionHelpers.ExtractSectionName(rootVisualElementOfTarget.name);
             string outputDir;
 
-            outputDir = Path.Combine(Path.GetDirectoryName(TargetedUxmlRelativePath), "generatedFiles");
+            outputDir = Path.Combine(Path.GetDirectoryName(TargetedUxmlRelativePath), rootVisualElement.name+".generatedFiles");
             Directory.CreateDirectory(outputDir);
             string viewDir = Path.Combine(outputDir, MvcType.View.ToString());
             string controllerDir = Path.Combine(outputDir, MvcType.Controller.ToString());
             string dataDir = Path.Combine(outputDir, MvcType.Data.ToString());
 
-
+            //TODO technicly should be in run
             Directory.CreateDirectory(viewDir);
             Directory.CreateDirectory(controllerDir);
             Directory.CreateDirectory(dataDir);
@@ -559,7 +562,7 @@ namespace uxmlBidingsGeneratorNs
            
             string visibilityBlock = UxmlHelpers.BuildVisibilityMethodsBlock();
             Debug.Log("visibilityBlock:"+visibilityBlock );
-             /*
+            
             StringBuilder childDeclaration = new StringBuilder();
             StringBuilder childInstantiation = new StringBuilder();
             StringBuilder childArray = new StringBuilder();
@@ -577,7 +580,6 @@ namespace uxmlBidingsGeneratorNs
                     childArray.AppendLine($"_childControllers.Add(\"{templateContainer.name}\", child{controllerName});");
                 }
             }
-            */
 
             // if it doesn't exist existingDevBlock will == "" ou null
             string existingDevBlock = GetExistingDevBlock(className, MvcType.Controller);
@@ -602,6 +604,7 @@ namespace uxmlBidingsGeneratorNs
         public {className + MvcType.Data} _data {{ get; private set; }}
 
         private const string PrefsKey = ""rootUxmlPathFromRootUxml"";
+        {childDeclaration}
 
         private Dictionary<string, IUISectionController>  _childControllers = new Dictionary<string, IUISectionController>();
 
@@ -624,10 +627,13 @@ namespace uxmlBidingsGeneratorNs
                     if(rootElement != element )nameToRootChildVisualElement[element.name] = element;
                 }}
             }}
+            {childInstantiation}
+
+            {childArray}
         }}
 
 
-        public void Load()
+        public void Load(bool LoadChildren=true)
         {{
             if (!PlayerPrefs.HasKey(PrefsKey))
             {{
@@ -639,22 +645,34 @@ namespace uxmlBidingsGeneratorNs
             _data = string.IsNullOrWhiteSpace(json)
                 ? new {className + MvcType.Data}()
                 : (JsonUtility.FromJson<{className + MvcType.Data}>(json) ?? new {className + MvcType.Data}());
-            // i have to manually update it because the change is caused by the data being different than the default ui state
-            UpdateUi();
+             UpdateUi(false);
+             foreach(var child in _childControllers)
+            {{
+                if (LoadChildren)
+                {{
+                    child.Value.Load();
+                    child.Value.UpdateUi();
+                }}
+            }}
         }}
 
-        public void Save()
+        public void Save(bool SaveChildren=true)
         {{
             string json = JsonUtility.ToJson(_data);
             PlayerPrefs.SetString(PrefsKey, json);
             PlayerPrefs.Save();
+            foreach(var child in _childControllers)
+            {{
+                child.Value.Save(true);
+            }}
         }}
 
-        public void UpdateUi()
+        public void UpdateUi(bool UpdateChildren=true)
         {{
             if (_data == null || _view == null) return;
             {setInputsValueBranch}
         }}
+
     // manage visiblity and instansiation of childs 
     {visibilityBlock}
 
