@@ -14,8 +14,8 @@ using System.Text.RegularExpressions;
 
 //TODO dynamicly in a tree search old generated file to not overwrite code 
 
-[assembly: InternalsVisibleTo("Tests")]
-namespace uxmlBidingsGeneratorNs
+[assembly: InternalsVisibleTo("FarahAliCode.MvcUiToolkit.Editor.Tests")]
+namespace UxmlMvcGeneratorNs
 {
     enum MvcType
     {
@@ -38,7 +38,7 @@ namespace uxmlBidingsGeneratorNs
             }
         }
 
-    public class UxmlBindingGenerator
+    public class UxmlMvcGenerator
     {
         private string TargetedUxmlRelativePath = "";
 
@@ -67,7 +67,7 @@ namespace uxmlBidingsGeneratorNs
         [MenuItem("Tools/UI Toolkit/Generate Bindings From Selected UXML")]
         public static void GenerateFromSelectedUxml()
         {
-            var generator = new UxmlBindingGenerator();
+            var generator = new UxmlMvcGenerator();
             generator.Run();
         }
         private void Run()
@@ -245,7 +245,7 @@ namespace uxmlBidingsGeneratorNs
             RegexOptions.Singleline | RegexOptions.Compiled);
             
             
-        internal string MergeDevHandlersAndGeneratedCode(
+        public string MergeDevHandlersAndGeneratedCode(
             string existingDevBlock,
             List<namedElement> currentInputElements)
         {

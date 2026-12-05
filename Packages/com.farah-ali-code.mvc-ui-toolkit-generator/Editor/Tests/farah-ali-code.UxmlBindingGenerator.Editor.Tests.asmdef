@@ -1,10 +1,9 @@
 {
-    "name": "Tests",
+    "name": "farah-ali-code.UxmlBindingGenerator.Editor.Tests",
     "rootNamespace": "",
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "MainMenu.Runtime",
         "UxmlBindingGenerator.Editor"
     ],
     "includePlatforms": [

@@ -1,9 +1,7 @@
 {
     "name": "UxmlBindingGenerator.Editor",
     "rootNamespace": "",
-    "references": [
-        "MainMenu.Runtime"
-    ],
+    "references": [],
     "includePlatforms": [
         "Editor"
     ],

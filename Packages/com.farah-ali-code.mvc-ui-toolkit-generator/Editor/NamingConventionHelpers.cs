@@ -3,7 +3,7 @@ using System.IO;
 using System.Text;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using uxmlBidingsGeneratorNs;
+using UxmlMvcGeneratorNs;
 
 public static class NamingConventionHelpers{
     

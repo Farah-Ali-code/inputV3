@@ -1,0 +1,21 @@
+{
+  "name": "com.farah-ali-code.mvc-ui-toolkit-generator",
+  "displayName": "mvc-ui-toolkit-generator",
+  "version": "0.1.0",
+  "unity": "6000.3",
+  "unityRelease": "23f1",
+  "description": "Replace this with your own description of the package. \n\nFor best results, use this text to summarize: \n\u25aa What the package does \n\u25aa How it can benefit the user \n\nNote: Special formatting characters are supported, including line breaks ('\\n') and bullets ('\\u25AA').",
+  "dependencies": {
+    "com.unity.test-framework": "1.6.0"
+  },
+  "author": {
+    "name": "Ali FARAH",
+    "url": "http://www.example.com"
+  },
+  "testables": [
+    "TonPseudo.UxmlBindingGenerator.Editor.Tests"
+  ],
+  "changelogUrl": "https://example.com/changelog.html",
+  "documentationUrl": "https://example.com/",
+  "licensesUrl": "https://example.com/licensing.html"
+}

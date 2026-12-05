@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using NUnit.Framework;
-using uxmlBidingsGeneratorNs;
+using UxmlMvcGeneratorNs;
 using UnityEngine;
 
-public class MergeDevHandlersAndGeneratedCodeTests
+public class NonRegressiveTests
 {
-    private UxmlBindingGenerator _generator;
+    private UxmlMvcGenerator _generator;
 
     private const string PrefsKey = "Test_RootBackground_Prefs";
 
@@ -13,7 +13,7 @@ public class MergeDevHandlersAndGeneratedCodeTests
     [SetUp]
     public void SetUp()
     {
-        _generator = new UxmlBindingGenerator();
+        _generator = new UxmlMvcGenerator();
         PlayerPrefs.DeleteKey(PrefsKey);
     }
 

@@ -1,5 +1,13 @@
 {
   "dependencies": {
+    "com.farah-ali-code.mvc-ui-toolkit-generator": {
+      "version": "file:com.farah-ali-code.mvc-ui-toolkit-generator",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.test-framework": "1.6.0"
+      }
+    },
     "com.unity.burst": {
       "version": "1.8.30",
       "depth": 2,
